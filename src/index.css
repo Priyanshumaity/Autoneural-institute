@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-warm-canvas: #FAF8F3;
+  --color-warm-surface: #F3EFE6;
+  --color-warm-border: #E5DEC9;
+  --color-ink-primary: #11131A;
+  --color-ink-secondary: #525666;
+  --color-electric: #0057FF;
+  --color-electric-hover: #0044CC;
+  --color-volt: #C8FF2E;
+  --color-coral: #FF4D2A;
+  --color-violet-pop: #6D28D9;
+  --color-emerald-pop: #059669;
+  --color-navy: #0B1020;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    color: var(--color-ink-primary);
+    background-color: var(--color-warm-canvas);
+  }
+
+  body {
+    background-color: var(--color-warm-canvas);
+    color: var(--color-ink-primary);
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Smooth compositor-only animations */
+@keyframes cta-shimmer {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  55%, 100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+
+@keyframes marquee-left {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-cta-shimmer {
+  animation: cta-shimmer 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-marquee-left {
+  animation: marquee-left 28s linear infinite;
+}
+
+.animate-marquee-left:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
