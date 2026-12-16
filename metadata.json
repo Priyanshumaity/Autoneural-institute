@@ -1,8 +1,6 @@
 {
   "name": "AutoNeural Institute of Technology — ₹9 AI Masterclass",
-  "description": "Learn practical Artificial Intelligence, AI Agents, and No-Code Automation from industry leaders at Microsoft, McKinsey, IIT Kharagpur, EXL, Deloitte, and Yum! Brands for just ₹9.",
+  "description": "High-converting live weekend AI, AI Agents & Automation masterclass registration platform for AutoNeural Institute of Technology.",
   "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

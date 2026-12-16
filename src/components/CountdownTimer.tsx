@@ -1,116 +1,99 @@
+'use client';
+
 import { useEffect, useState } from 'react';
-import { computeCountdown, formatIstDateTime } from '../utils/webinarLogic';
-import type { OfferStatus } from '../types/webinar';
+import { computeCountdown } from '@/utils/webinarLogic';
 
 interface CountdownTimerProps {
   deadlineIso: string;
-  serverOffsetMs: number;
-  offerStatus: OfferStatus;
-  expiredMessage: string;
-  variant?: 'dark' | 'light' | 'warm';
-  heading?: string;
+  initialNowMs?: number;
+  serverOffsetMs?: number;
+  compact?: boolean;
+  dark?: boolean;
+  onExpire?: () => void;
 }
 
 export function CountdownTimer({
   deadlineIso,
-  serverOffsetMs,
-  offerStatus,
-  expiredMessage,
-  variant = 'warm',
-  heading = 'Your Exclusive ₹9 Offer Ends In',
+  initialNowMs,
+  serverOffsetMs = 0,
+  compact = false,
+  dark = false,
+  onExpire,
 }: CountdownTimerProps) {
-  const [nowMs, setNowMs] = useState<number>(() => Date.now() + serverOffsetMs);
+  // Deterministic initial timestamp so SSR and first client render always match identically
+  const fallbackSeedMs = Date.parse(deadlineIso) - 24 * 60 * 60 * 1000;
+  const [nowMs, setNowMs] = useState<number>(
+    typeof initialNowMs === 'number' && !Number.isNaN(initialNowMs)
+      ? initialNowMs
+      : fallbackSeedMs
+  );
 
   useEffect(() => {
     setNowMs(Date.now() + serverOffsetMs);
-    const interval = window.setInterval(() => {
+    const id = window.setInterval(() => {
       setNowMs(Date.now() + serverOffsetMs);
     }, 1000);
-    return () => window.clearInterval(interval);
-  }, [serverOffsetMs, deadlineIso]);
+    return () => window.clearInterval(id);
+  }, [serverOffsetMs]);
 
-  const countdown = computeCountdown(deadlineIso, nowMs);
-  const isClosed = offerStatus !== 'active' || countdown.isExpired;
+  const state = computeCountdown(deadlineIso, nowMs);
 
-  const isDark = variant === 'dark';
+  useEffect(() => {
+    if (state.isExpired && onExpire) {
+      onExpire();
+    }
+  }, [state.isExpired, onExpire]);
+
+  const pad = (n: number) => String(n).padStart(2, '0');
+
+  if (state.isExpired) {
+    return (
+      <div className="inline-flex items-center gap-2 rounded-lg border border-[#2563EB]/30 bg-[#EFF6FF] px-3 py-1.5 text-xs font-bold text-[#2563EB]">
+        Offer Window Closed
+      </div>
+    );
+  }
 
   const units = [
-    { label: 'Days', value: String(countdown.days).padStart(2, '0') },
-    { label: 'Hrs', value: String(countdown.hours).padStart(2, '0') },
-    { label: 'Min', value: String(countdown.minutes).padStart(2, '0') },
-    { label: 'Sec', value: String(countdown.seconds).padStart(2, '0') },
+    { label: 'Days', value: pad(state.days) },
+    { label: 'Hrs', value: pad(state.hours) },
+    { label: 'Min', value: pad(state.minutes) },
+    { label: 'Sec', value: pad(state.seconds) },
   ];
 
-  const containerClass = isDark
-    ? 'rounded-xl border border-white/15 bg-white/[0.06] p-4'
-    : 'rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-4';
-
-  const boxClass = isDark
-    ? 'border-white/15 bg-[#0B1020]'
-    : 'border-[#E5DEC9] bg-white';
-
   return (
-    <div className={containerClass} data-testid="countdown-timer">
-      <p
-        className={`text-xs font-bold tracking-wide mb-2.5 ${
-          isDark ? 'text-[#C8FF2E]' : 'text-[#FF4D2A]'
-        }`}
-      >
-        {heading}
-      </p>
-
-      {isClosed ? (
-        <div
-          className={`rounded-lg border p-3.5 text-sm ${
-            isDark
-              ? 'border-amber-400/30 bg-amber-500/10 text-amber-100'
-              : 'border-amber-300 bg-amber-50 text-amber-900'
-          }`}
-        >
-          <p className="font-bold">
-            {offerStatus === 'closed' ? 'Registrations Closed' : 'Promotional Window Ended'}
-          </p>
-          <p className="mt-1 text-xs opacity-90">{expiredMessage}</p>
-        </div>
-      ) : (
-        <>
-          <div className="grid grid-cols-4 gap-2">
-            {units.map((unit) => (
-              <div
-                key={unit.label}
-                className={`rounded-lg px-2 py-2 text-center border ${boxClass}`}
-              >
-                <div
-                  className={`font-mono text-lg sm:text-xl font-extrabold tabular-nums leading-none ${
-                    isDark ? 'text-white' : 'text-[#11131A]'
-                  }`}
-                >
-                  {unit.value}
-                </div>
-                <div
-                  className={`mt-1 text-[10px] font-bold uppercase tracking-wider ${
-                    isDark ? 'text-slate-400' : 'text-[#525666]'
-                  }`}
-                >
-                  {unit.label}
-                </div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums">
-            <span className={isDark ? 'text-slate-300' : 'text-[#525666]'}>
-              Closes: {formatIstDateTime(deadlineIso)}
-            </span>
+    <div
+      className="inline-flex items-center gap-1.5 sm:gap-2"
+      aria-label="Offer countdown timer"
+    >
+      {units.map((u, i) => (
+        <div key={u.label} className="flex items-center gap-1.5">
+          <div
+            className={`flex flex-col items-center justify-center rounded-lg border ${
+              dark
+                ? 'border-[#60A5FA]/25 bg-[#09142E]/85 text-white shadow-inner'
+                : 'border-[#0B1120]/12 bg-gradient-to-b from-[#13285B] to-[#090F1E] text-white'
+            } ${compact ? 'min-w-[44px] px-2 py-1.5' : 'min-w-[56px] px-3 py-2'}`}
+          >
             <span
-              className={`font-bold ${
-                isDark ? 'text-[#C8FF2E]' : 'text-[#0057FF]'
+              suppressHydrationWarning
+              className={`font-mono font-bold tabular-nums leading-none ${
+                compact ? 'text-sm' : 'text-lg sm:text-xl'
               }`}
             >
-              IST (Asia/Kolkata)
+              {u.value}
+            </span>
+            <span className="mt-1 text-[9px] font-sans font-bold uppercase tracking-wider text-blue-200/75">
+              {u.label}
             </span>
           </div>
-        </>
-      )}
+          {i < units.length - 1 && (
+            <span className="font-mono font-bold text-[#60A5FA]" aria-hidden="true">
+              :
+            </span>
+          )}
+        </div>
+      ))}
     </div>
   );
 }

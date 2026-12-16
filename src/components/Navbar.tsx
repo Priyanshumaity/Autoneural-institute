@@ -1,120 +1,130 @@
+'use client';
+
 import { useState } from 'react';
-import { Menu, X } from 'lucide-react';
-import { BRAND_LOGO_URL } from '../data/webinarData';
-import { CrazySeatButton } from './CrazySeatButton';
+import Link from 'next/link';
+import { GraduationCap, Menu, Shield, X } from 'lucide-react';
+import { BRAND_LOGO_URL } from '@/data/webinarData';
+import type { WebinarConfig } from '@/types/webinar';
 
 interface NavbarProps {
-  offerPriceInr: number;
-  onRegisterClick: (source: string) => void;
+  config: WebinarConfig;
 }
 
-const NAV_LINKS = [
-  { href: '#home', label: 'Home' },
-  { href: '#companies', label: 'Companies' },
-  { href: '#curriculum', label: 'Curriculum' },
-  { href: '#trainers', label: 'Trainers' },
-  { href: '#bonuses', label: 'Perks' },
-  { href: '#faqs', label: 'FAQs' },
-];
+export function Navbar({ config }: NavbarProps) {
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-export function Navbar({ offerPriceInr, onRegisterClick }: NavbarProps) {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const navLinks = [
+    { label: 'Mentors', href: '/#mentors' },
+    { label: '8-Week Roadmap', href: '/#roadmap' },
+    { label: 'Full Syllabus', href: '/programme' },
+    { label: 'Client Projects', href: '/#client-projects' },
+    { label: 'Certificate', href: '/#certificate' },
+    { label: 'Perks', href: '/#bonuses' },
+    { label: 'FAQ', href: '/#faq' },
+  ];
 
   return (
-    <>
-      {/* Slim Non-Sticky Announcement Bar */}
-      <div className="bg-[#11131A] text-white border-b border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-center gap-3 text-center">
-          <p className="text-xs sm:text-[13px] font-semibold tracking-wide text-slate-100">
-            Live Weekend AI Masterclass —{' '}
-            <span className="text-[#C8FF2E] font-extrabold">Just ₹{offerPriceInr}</span>{' '}
-            <span className="line-through text-slate-400 font-mono">₹5,000</span>
-          </p>
-          <span aria-hidden="true" className="hidden sm:inline text-white/30">·</span>
-          <button
-            type="button"
-            onClick={() => onRegisterClick('announcement_bar')}
-            className="hidden sm:inline text-xs font-extrabold text-[#C8FF2E] hover:text-white underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+    <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2 sm:px-6 lg:px-8">
+        <Link
+          href="/"
+          className="flex items-center shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] rounded-md"
+          aria-label="AutoNeural Institute of Technology Home"
+        >
+          <img
+            src={BRAND_LOGO_URL}
+            alt="AutoNeural Institute of Technology"
+            className="h-8 sm:h-9 w-auto"
+          />
+        </Link>
+
+        <nav className="hidden xl:flex items-center gap-4 shrink-0" aria-label="Main navigation">
+          {navLinks.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="whitespace-nowrap text-[13px] font-bold text-[#475569] hover:text-[#2563EB] transition-colors"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="hidden md:flex items-center gap-2 shrink-0">
+          <Link
+            href="/portal"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-extrabold text-[#0B1120] hover:border-[#2563EB] hover:text-[#2563EB] transition-colors"
           >
-            Grab Seat
-          </button>
+            <GraduationCap className="h-3.5 w-3.5 shrink-0 text-[#2563EB]" aria-hidden="true" />
+            Student Portal
+          </Link>
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-bold text-[#475569] hover:text-[#0B1120] hover:border-[#0B1120]/40 transition-colors"
+          >
+            <Shield className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Admin
+          </Link>
+          <Link
+            href="/checkout"
+            className="animate-cta-shake inline-flex items-center justify-center whitespace-nowrap rounded-lg bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] px-3.5 py-1.5 text-xs font-extrabold text-white hover:from-[#3B82F6] hover:to-[#1D4ED8] transition-all shadow-sm"
+          >
+            Reserve Seat · ₹{config.offerPriceInr}
+          </Link>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileOpen((o) => !o)}
+          className="md:hidden inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] p-2 text-[#0B1120] hover:bg-[#EFF6FF]"
+          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={mobileOpen}
+        >
+          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
       </div>
 
-      {/* Sticky 3-Zone Warm White Header */}
-      <header className="sticky top-0 z-40 bg-[#FAF8F3]/95 backdrop-blur-md border-b border-[#E5DEC9]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6 lg:gap-8">
-          {/* Zone 1: Official AutoNeural Brand Mark */}
-          <a
-            href="#home"
-            className="flex items-center shrink-0 rounded-lg bg-white px-2.5 py-1 border border-[#E5DEC9]/80 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0057FF]"
-            aria-label="AutoNeural Institute of Technology Home"
-          >
-            <img
-              src={BRAND_LOGO_URL}
-              alt="AutoNeural Institute of Technology"
-              referrerPolicy="no-referrer"
-              className="h-9 sm:h-10 w-auto object-contain"
-            />
-          </a>
-
-          {/* Zone 2: Clean Single-Line Navigation Links */}
-          <nav
-            aria-label="Primary navigation"
-            className="hidden lg:flex items-center gap-6 text-sm font-semibold text-[#525666]"
-          >
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                className="hover:text-[#11131A] hover:underline underline-offset-8 decoration-[#0057FF] decoration-2 transition-colors whitespace-nowrap shrink-0"
+      {mobileOpen && (
+        <div className="md:hidden border-t border-[#E2E8F0] bg-white px-4 py-4 space-y-3">
+          <div className="flex flex-col space-y-2">
+            {navLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className="rounded-lg px-3 py-2 text-sm font-bold text-[#0B1120] hover:bg-[#EFF6FF] hover:text-[#2563EB]"
               >
-                {link.label}
-              </a>
+                {item.label}
+              </Link>
             ))}
-          </nav>
-
-          {/* Zone 3: Single Primary Gen-Z CTA + Mobile Drawer Trigger */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <CrazySeatButton
-              label={`Seat for ₹${offerPriceInr}`}
-              offerPriceInr={offerPriceInr}
-              onClick={() => onRegisterClick('navbar_cta')}
-              variant="volt"
-              size="md"
-            />
-
-            <button
-              type="button"
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              aria-expanded={mobileMenuOpen}
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="lg:hidden inline-flex items-center justify-center h-10 w-10 rounded-xl border border-[#E5DEC9] bg-white text-[#11131A] hover:bg-[#F3EFE6] cursor-pointer"
-            >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
           </div>
-        </div>
-
-        {/* Mobile Navigation Drawer */}
-        {mobileMenuOpen && (
-          <nav
-            aria-label="Mobile navigation"
-            className="lg:hidden border-t border-[#E5DEC9] bg-[#FAF8F3] px-4 py-4 space-y-1"
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E2E8F0]">
+            <Link
+              href="/portal"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] px-3 py-2.5 text-xs font-extrabold text-[#0B1120]"
+            >
+              <GraduationCap className="h-3.5 w-3.5 text-[#2563EB]" />
+              Student Portal
+            </Link>
+            <Link
+              href="/admin"
+              onClick={() => setMobileOpen(false)}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] px-3 py-2.5 text-xs font-bold text-[#475569]"
+            >
+              <Shield className="h-3.5 w-3.5" />
+              Master Admin
+            </Link>
+          </div>
+          <Link
+            href="/checkout"
+            onClick={() => setMobileOpen(false)}
+            className="block w-full rounded-lg bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] px-4 py-3 text-center text-sm font-extrabold text-white"
           >
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#11131A] hover:bg-[#F3EFE6]"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
-        )}
-      </header>
-    </>
+            Reserve My Seat for ₹{config.offerPriceInr}
+          </Link>
+        </div>
+      )}
+    </header>
   );
 }

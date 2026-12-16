@@ -1,384 +1,195 @@
-import { motion } from 'motion/react';
-import { GraduationCap } from 'lucide-react';
-import { CollegeCrestSvg } from './CompanyLogoMark';
-import { CrazySeatButton } from './CrazySeatButton';
+'use client';
 
-interface CompanyFlexWallProps {
-  offerPriceInr: number;
-  onRegisterClick: (source: string) => void;
-}
+import { Building2, GraduationCap, ShieldCheck } from 'lucide-react';
+import { CollegeCrestSvg, OriginalBrandLogo } from './CompanyLogoMark';
 
-interface BigCompanyItem {
-  id: string;
-  name: string;
-  trainerNote: string;
-  accent: string;
-  renderLogo: () => React.ReactNode;
-}
+const ROW_ONE_COMPANIES = [
+  { name: 'Microsoft', note: 'Former Software Engineer' },
+  { name: 'McKinsey & Company', note: 'Former Associate' },
+  { name: 'EXL', note: 'Assistant Manager – Gen AI' },
+  { name: 'Jio', note: 'Creator of JioMart OS (3,500+ Stores)' },
+  { name: 'Yum! Brands', note: 'System Design Specialist III' },
+  { name: 'Deloitte', note: 'Ex-Deloitte & Deloitte USI' },
+  { name: 'Accenture', note: 'Former AI Specialist' },
+];
 
-const BIG_COMPANIES: BigCompanyItem[] = [
-  {
-    id: 'microsoft',
-    name: 'Microsoft',
-    trainerNote: 'Ex-Microsoft · Amit Kumar Das',
-    accent: '#00A4EF',
-    renderLogo: () => (
-      <div className="flex items-center gap-3">
-        <svg className="h-8 w-8 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-          <rect x="1" y="1" width="10" height="10" fill="#F25022" />
-          <rect x="13" y="1" width="10" height="10" fill="#7FBA00" />
-          <rect x="1" y="13" width="10" height="10" fill="#00A4EF" />
-          <rect x="13" y="13" width="10" height="10" fill="#FFB900" />
-        </svg>
-        <span className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-[#2F2F2F]">
-          Microsoft
-        </span>
-      </div>
-    ),
-  },
-  {
-    id: 'mckinsey',
-    name: 'McKinsey & Company',
-    trainerNote: 'Ex-McKinsey · Subhasish Halder',
-    accent: '#051C2C',
-    renderLogo: () => (
-      <div className="leading-[0.98] text-left">
-        <span className="block font-serif text-2xl sm:text-[26px] font-bold tracking-tight text-[#051C2C]">
-          McKinsey
-        </span>
-        <span className="block font-serif text-sm font-semibold text-[#2251FF] pl-4">
-          &amp; Company
-        </span>
-      </div>
-    ),
-  },
-  {
-    id: 'jio',
-    name: 'Jio / JioMart',
-    trainerNote: 'Built JioMart OS · Amit Kumar Das',
-    accent: '#0F3CC9',
-    renderLogo: () => (
-      <div className="flex items-center gap-2.5">
-        <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#0F3CC9] text-white font-display text-lg font-extrabold tracking-tight">
-          Jio
-        </span>
-        <span className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-[#0F3CC9]">
-          JioMart
-        </span>
-      </div>
-    ),
-  },
-  {
-    id: 'deloitte',
-    name: 'Deloitte',
-    trainerNote: 'Ex-Deloitte · Akash & Priyabrata',
-    accent: '#86BC25',
-    renderLogo: () => (
-      <span className="font-display text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#11131A]">
-        Deloitte<span className="text-[#86BC25]">.</span>
-      </span>
-    ),
-  },
-  {
-    id: 'accenture',
-    name: 'Accenture',
-    trainerNote: 'Ex-Accenture · Akash Gupta',
-    accent: '#A100FF',
-    renderLogo: () => (
-      <div className="relative inline-flex flex-col items-start">
-        <svg
-          className="h-3.5 w-4 ml-[34px] -mb-1"
-          viewBox="0 0 18 14"
-          aria-hidden="true"
-        >
-          <path
-            d="M2 2L14 7L2 12"
-            fill="none"
-            stroke="#A100FF"
-            strokeWidth="3.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        <span className="font-display text-2xl sm:text-[27px] font-extrabold tracking-tight lowercase text-[#11131A]">
-          accenture
-        </span>
-      </div>
-    ),
-  },
-  {
-    id: 'exl',
-    name: 'EXL',
-    trainerNote: 'Gen AI Leader · Subhasish Halder',
-    accent: '#FB4E0B',
-    renderLogo: () => (
-      <span className="font-display text-3xl sm:text-[34px] font-black tracking-wider text-[#FB4E0B]">
-        EXL
-      </span>
-    ),
-  },
-  {
-    id: 'fynd',
-    name: 'FYND',
-    trainerNote: 'Engg. Manager · Amit Kumar Das',
-    accent: '#0057FF',
-    renderLogo: () => (
-      <div className="flex items-center gap-2">
-        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#0057FF] text-white font-display text-lg font-black">
-          F
-        </span>
-        <span className="font-display text-2xl sm:text-[27px] font-black tracking-wide text-[#11131A]">
-          FYND
-        </span>
-      </div>
-    ),
-  },
-  {
-    id: 'tcs',
-    name: 'TCS',
-    trainerNote: 'Ex-TCS · Akash & Priyabrata',
-    accent: '#2B59C3',
-    renderLogo: () => (
-      <div className="flex items-baseline gap-1.5">
-        <span className="font-display text-3xl font-black tracking-tight bg-gradient-to-r from-[#E11D48] via-[#6D28D9] to-[#0057FF] bg-clip-text text-transparent">
-          tcs
-        </span>
-        <span className="text-[11px] font-bold text-[#525666] leading-none">
-          TATA
-        </span>
-      </div>
-    ),
-  },
-  {
-    id: 'infosys',
-    name: 'Infosys',
-    trainerNote: 'Ex-Infosys · Amit Kumar Das',
-    accent: '#007CC3',
-    renderLogo: () => (
-      <span className="font-display text-2xl sm:text-[28px] font-extrabold tracking-tight text-[#007CC3]">
-        Infosys
-      </span>
-    ),
-  },
-  {
-    id: 'cnh',
-    name: 'CNH',
-    trainerNote: 'AI Engineer · Akash Gupta',
-    accent: '#C8102E',
-    renderLogo: () => (
-      <span className="font-display text-3xl font-black tracking-wider text-[#C8102E]">
-        CNH
-      </span>
-    ),
-  },
-  {
-    id: 'yum',
-    name: 'Yum! Brands',
-    trainerNote: 'System Design · Priyabrata Saha',
-    accent: '#E4002B',
-    renderLogo: () => (
-      <div className="flex items-baseline gap-1">
-        <span className="font-display text-2xl sm:text-[28px] font-black italic tracking-tight text-[#E4002B]">
-          Yum!
-        </span>
-        <span className="text-xs font-bold text-[#11131A]">Brands</span>
-      </div>
-    ),
-  },
-  {
-    id: 'sas',
-    name: 'SAS',
-    trainerNote: 'Ex-SAS · Amit Kumar Das',
-    accent: '#0076CE',
-    renderLogo: () => (
-      <div className="flex items-center gap-2">
-        <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-[#0076CE] text-white font-display text-sm font-black">
-          §
-        </span>
-        <span className="font-display text-2xl sm:text-[27px] font-black tracking-tight text-[#0076CE]">
-          sas
-        </span>
-      </div>
-    ),
-  },
+const ROW_TWO_COMPANIES = [
+  { name: 'FYND', note: 'Engineering Manager' },
+  { name: 'Ratl.ai', note: 'Founder / Co-founder' },
+  { name: 'Tata Consultancy Services', note: 'Data Scientist & Engineering' },
+  { name: 'CNH', note: 'Artificial Intelligence Engineer' },
+  { name: 'SAS', note: 'Former Software Engineer' },
+  { name: 'Infosys', note: 'Former Software Engineer' },
+  { name: 'Solytics Partners', note: 'Senior Software Engineer' },
 ];
 
 const PREMIER_COLLEGES = [
   {
-    id: 'iit-kgp',
     name: 'IIT Kharagpur',
-    shortTag: 'Institute of Eminence',
-    trainers: 'Akash Gupta & Sayak Moulic',
-    accentRing: 'hover:border-[#F5B800]',
+    shortTag: 'IIT KGP',
+    degreeLine: '2 Mentors · Alumni & Builder',
+    highlight: 'Applied AI, Data Science & AI Automations',
   },
   {
-    id: 'iiit-b',
     name: 'IIIT Bangalore',
-    shortTag: 'Premier Tech Institute',
-    trainers: 'Subhasish Halder',
-    accentRing: 'hover:border-[#38BDF8]',
+    shortTag: 'IIIT-B',
+    degreeLine: 'Graduate · 15+ Yrs Experience',
+    highlight: 'Enterprise Generative AI Leadership',
   },
   {
-    id: 'vit-vellore',
-    name: 'VIT Vellore',
-    shortTag: 'Top Engineering Campus',
-    trainers: 'Devrat Dubey',
-    accentRing: 'hover:border-[#E11D48]',
-  },
-  {
-    id: 'kiit',
     name: 'KIIT University',
-    shortTag: 'B.Tech Alumni',
-    trainers: 'Amit Kumar Das',
-    accentRing: 'hover:border-[#22C55E]',
+    shortTag: 'KIIT',
+    degreeLine: "B.Tech & Master's Alumnus",
+    highlight: 'Ex-Microsoft & JioMart OS Creator',
   },
   {
-    id: 'imi-delhi',
+    name: 'VIT Vellore',
+    shortTag: 'VIT',
+    degreeLine: 'Engineering Graduate · 5+ Yrs',
+    highlight: 'Production Software & AI APIs',
+  },
+  {
     name: 'IMI New Delhi',
-    shortTag: 'PGDM Management',
-    trainers: 'Priyabrata Saha',
-    accentRing: 'hover:border-[#F59E0B]',
+    shortTag: 'IMI DELHI',
+    degreeLine: 'MBA Alumnus · Fortune 500',
+    highlight: 'System Design Specialist III @ Yum!',
   },
   {
-    id: 'wbut-kolkata',
     name: 'WBUT Kolkata',
-    shortTag: 'B.Tech Engineering',
-    trainers: 'Priyabrata Saha',
-    accentRing: 'hover:border-[#A78BFA]',
+    shortTag: 'WBUT',
+    degreeLine: 'B.Tech Engineering Alumnus',
+    highlight: 'Enterprise Architecture & Delivery',
   },
 ];
 
-export function CompanyFlexWall({ offerPriceInr, onRegisterClick }: CompanyFlexWallProps) {
+export function CompanyFlexWall() {
   return (
     <section
       id="companies"
-      className="py-16 sm:py-20 bg-[#F3EFE6] border-y border-[#E5DEC9] overflow-hidden"
+      className="scroll-mt-16 bg-[#F8F8F9] py-16 sm:py-22 border-b border-[#E5E7EB] overflow-hidden"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Punchy High-Contrast Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="flex flex-col lg:flex-row lg:items-end justify-between gap-6"
-        >
-          <div className="max-w-3xl space-y-2.5">
-            <p className="text-xs sm:text-sm font-bold text-[#FF4D2A] tracking-wide">
-              Real Industry Pedigree — Zero Theory Gurus
-            </p>
-            <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#11131A] tracking-tight leading-[1.1]">
-              Our Trainers Have Built Systems at{' '}
-              <span className="inline-block bg-[#C8FF2E] text-[#11131A] px-2.5 py-0.5 rounded-lg">
-                World-Class Companies
-              </span>{' '}
-              &amp; <span className="text-[#0057FF]">Top Colleges.</span>
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Section Heading */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-10">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#2563EB]/25 bg-[#EFF6FF] px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.14em] text-[#2563EB]">
+              <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Verified Industry Pedigree
+            </div>
+            <h2 className="mt-3 font-display text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#111318] leading-tight">
+              Where Our Mentors Have <span className="text-[#2563EB]">Built &amp; Led</span>
             </h2>
-            <p className="text-sm sm:text-base text-[#525666]">
-              Direct experience across Fortune 500 leaders, global consultancies, and India&apos;s premier engineering &amp; management institutes.
+            <p className="mt-2.5 text-sm sm:text-base font-medium text-[#4B5563]">
+              Real production engineering, consulting, and enterprise AI experience from 14 global
+              organizations — hover to pause any row.
             </p>
           </div>
+          <div className="inline-flex items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2.5 text-xs font-bold text-[#111318] self-start lg:self-auto">
+            <ShieldCheck className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
+            14 Verified Organizations · 6 Premier Campuses
+          </div>
+        </div>
+      </div>
 
-          <CrazySeatButton
-            label={`Learn From Them for ₹${offerPriceInr}`}
-            offerPriceInr={offerPriceInr}
-            onClick={() => onRegisterClick('company_flex_wall_cta')}
-            variant="electric"
-            size="md"
-          />
-        </motion.div>
-
-        {/* Smooth Continuous Big Brand Ticker Strip */}
+      {/* Moving Dual-Row Infinite Marquee Carousel */}
+      <div className="marquee-track relative space-y-4">
+        {/* Edge Fade Masks */}
         <div
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 sm:w-24 bg-gradient-to-r from-[#F8F8F9] to-transparent"
           aria-hidden="true"
-          className="mt-8 relative overflow-hidden rounded-2xl border border-[#E5DEC9] bg-white py-4"
-        >
-          <div className="flex w-max items-center gap-12 animate-marquee-left px-6">
-            {[...BIG_COMPANIES, ...BIG_COMPANIES].map((co, i) => (
+        />
+        <div
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 sm:w-24 bg-gradient-to-l from-[#F8F8F9] to-transparent"
+          aria-hidden="true"
+        />
+
+        {/* Row 1 — Glides Left */}
+        <div className="overflow-hidden">
+          <div className="animate-marquee-left gap-4 pr-4">
+            {[...ROW_ONE_COMPANIES, ...ROW_ONE_COMPANIES].map((co, index) => (
               <div
-                key={`${co.id}-marquee-${i}`}
-                className="flex items-center shrink-0 opacity-90 hover:opacity-100 transition-opacity"
+                key={`r1-${co.name}-${index}`}
+                className="flex min-w-[235px] sm:min-w-[260px] flex-col justify-between gap-3 rounded-2xl border border-[#E5E7EB] bg-white px-5 py-4 shadow-[0_6px_20px_-14px_rgba(17,19,24,0.18)] hover:border-[#2563EB]/60 transition-colors"
               >
-                {co.renderLogo()}
+                <div className="flex items-center min-h-[34px]">
+                  <OriginalBrandLogo name={co.name} size="md" />
+                </div>
+                <div className="pt-2 border-t border-[#F3F4F6] text-xs font-bold text-[#4B5563]">
+                  {co.note}
+                </div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* BIG Interactive Company Logo Grid (12 Top Companies) */}
-        <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
-          {BIG_COMPANIES.map((company, idx) => (
-            <motion.div
-              key={company.id}
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.3, delay: idx * 0.03, ease: [0.16, 1, 0.3, 1] }}
-              whileHover={{ y: -4 }}
-              className="group rounded-2xl bg-white border border-[#E5DEC9] hover:border-[#11131A] p-5 sm:p-6 flex flex-col items-center justify-center text-center gap-3 transition-colors"
-            >
-              <div className="h-11 flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
-                {company.renderLogo()}
+        {/* Row 2 — Glides Right */}
+        <div className="overflow-hidden">
+          <div className="animate-marquee-right gap-4 pr-4">
+            {[...ROW_TWO_COMPANIES, ...ROW_TWO_COMPANIES].map((co, index) => (
+              <div
+                key={`r2-${co.name}-${index}`}
+                className="flex min-w-[235px] sm:min-w-[260px] flex-col justify-between gap-3 rounded-2xl border border-[#E5E7EB] bg-white px-5 py-4 shadow-[0_6px_20px_-14px_rgba(17,19,24,0.18)] hover:border-[#111318]/40 transition-colors"
+              >
+                <div className="flex items-center min-h-[34px]">
+                  <OriginalBrandLogo name={co.name} size="md" />
+                </div>
+                <div className="pt-2 border-t border-[#F3F4F6] text-xs font-bold text-[#4B5563]">
+                  {co.note}
+                </div>
               </div>
-              <p className="text-[11px] sm:text-xs font-semibold text-[#525666] leading-tight">
-                {company.trainerNote}
-              </p>
-            </motion.div>
-          ))}
+            ))}
+          </div>
         </div>
+      </div>
 
-        {/* ALL 6 PREMIER COLLEGES LOGO WALL */}
-        <div
-          id="colleges"
-          data-testid="colleges-logo-wall"
-          className="mt-8 rounded-3xl bg-[#11131A] text-white border-2 border-[#11131A] shadow-[6px_6px_0px_#C8FF2E] p-6 sm:p-8 space-y-6"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1.5">
-              <p className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#C8FF2E] tracking-wide">
-                <GraduationCap className="h-4 w-4" aria-hidden="true" />
-                <span>Premier College &amp; University Alumni</span>
-              </p>
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight">
-                Trained &amp; Graduated From{' '}
-                <span className="text-[#C8FF2E]">India&apos;s Top 6 Campuses.</span>
+      {/* Eye-Catchy Premier Colleges & Institutions Showcase */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 mt-14 sm:mt-16">
+        <div className="rounded-[28px] bg-gradient-to-br from-[#13337D] via-[#0B183B] to-[#060912] text-white p-6 sm:p-8 lg:p-10 shadow-[0_24px_60px_-28px_rgba(11,17,32,0.5)] border border-[#3B82F6]/30">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-7 border-b border-white/12">
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#2563EB] px-3.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-white">
+                <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
+                Premier Academic Pedigree
+              </div>
+              <h3 className="mt-3 font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                Graduates &amp; Builders From India&apos;s Top Institutions
               </h3>
             </div>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-sm">
-              Every mentor brings strong academic foundations combined with real production engineering.
+            <p className="text-xs sm:text-sm font-medium text-white/70 max-w-md">
+              Strong engineering and management fundamentals backed by verified alumni and builders
+              across 6 premier campuses.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {PREMIER_COLLEGES.map((college, idx) => (
-              <motion.div
-                key={college.id}
-                initial={{ opacity: 0, y: 10 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.28, delay: idx * 0.04, ease: [0.16, 1, 0.3, 1] }}
-                whileHover={{ y: -3 }}
-                className={`rounded-2xl bg-white/[0.06] border border-white/15 ${college.accentRing} p-4 sm:p-5 flex items-center gap-4 transition-colors`}
+          <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {PREMIER_COLLEGES.map((col) => (
+              <div
+                key={col.name}
+                className="group flex items-center gap-4 rounded-2xl border border-white/12 bg-white text-[#111318] p-4 sm:p-5 shadow-sm hover:border-[#2563EB] transition-all"
               >
-                <div className="h-14 w-14 rounded-2xl bg-white/[0.08] border border-white/12 flex items-center justify-center shrink-0">
-                  <CollegeCrestSvg name={college.name} className="h-11 w-11" />
+                {/* Oversized Prominent Academic Crest Seal */}
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#F8F8F9] border border-[#E5E7EB] p-2 shadow-inner">
+                  <CollegeCrestSvg name={col.name} className="h-12 w-12" />
                 </div>
-                <div className="min-w-0 space-y-0.5">
-                  <p className="text-[11px] font-bold text-[#C8FF2E]">{college.shortTag}</p>
-                  <p className="text-base sm:text-lg font-extrabold text-white tracking-tight leading-snug">
-                    {college.name}
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] font-extrabold uppercase tracking-wider text-[#2563EB]">
+                      {col.shortTag}
+                    </span>
+                  </div>
+                  <h4 className="font-display text-base sm:text-lg font-extrabold text-[#111318] leading-tight mt-0.5">
+                    {col.name}
+                  </h4>
+                  <p className="text-xs font-bold text-[#111318]/80 mt-1">{col.degreeLine}</p>
+                  <p className="text-[11px] font-medium text-[#6B7280] mt-0.5 leading-snug">
+                    {col.highlight}
                   </p>
-                  <p className="text-xs text-slate-300 truncate">{college.trainers}</p>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </div>
-
-        {/* Concise Honest Compliance Footnote */}
-        <p className="mt-4 text-[11px] text-[#525666] leading-relaxed">
-          Note: Company and college crests represent the verified current, past, or alumni backgrounds of our individual trainers and do not imply official corporate or institutional sponsorship with AutoNeural Institute of Technology.
-        </p>
       </div>
     </section>
   );

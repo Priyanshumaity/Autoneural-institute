@@ -1,1271 +1,881 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { signInWithPopup, signOut } from 'firebase/auth';
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
   Download,
-  Gift,
-  LayoutDashboard,
-  Link2,
+  Lock,
   LogOut,
+  Mail,
   RefreshCw,
+  Save,
   Search,
+  Send,
+  Settings,
   Shield,
   Users,
 } from 'lucide-react';
-import {
-  auth,
-  BOOTSTRAPPED_ADMIN_EMAIL,
-  googleAuthProvider,
-  saveBonusToFirestore,
-  saveTrainerToFirestore,
-  saveWebinarAccessToFirestore,
-  saveWebinarConfigToFirestore,
-} from '../lib/firebase';
-import { BRAND_LOGO_URL } from '../data/webinarData';
-import { formatIstDateTime } from '../utils/webinarLogic';
+import { useAppSession } from '@/context/AppSessionContext';
+import { BRAND_LOGO_URL } from '@/data/webinarData';
 import type {
-  BonusResource,
+  AdminAuthStatus,
+  EmailDispatchRecord,
   OfferStatus,
-  PaymentStatus,
   RegistrationRecord,
-  TrainerProfile,
-  WebinarAccessConfig,
+  SupportTicket,
   WebinarConfig,
-} from '../types/webinar';
+} from '@/types/webinar';
+import { formatInrNumber } from '@/utils/webinarLogic';
 
-interface AdminDashboardProps {
-  onExitAdmin: () => void;
-  onConfigUpdated: (config: WebinarConfig) => void;
-  onTrainersUpdated: (trainers: TrainerProfile[]) => void;
-  onBonusesUpdated: (bonuses: BonusResource[]) => void;
-}
+type AdminTab = 'settings' | 'registrations' | 'emails';
 
-type AdminTab = 'overview' | 'registrations' | 'config' | 'content' | 'access';
+export function AdminDashboard() {
+  const { adminToken, setAdminToken } = useAppSession();
 
-interface DashboardPayload {
-  adminUser: { email: string; authMethod: string };
-  stats: {
-    totalRegistrations: number;
-    confirmedCount: number;
-    pendingCount: number;
-    failedCount: number;
-    totalRevenueInr: number;
-    conversionRatePct: number;
-  };
-  registrations: RegistrationRecord[];
-  webinarConfig: WebinarConfig;
-  webinarAccess: WebinarAccessConfig;
-  trainers: TrainerProfile[];
-  bonuses: BonusResource[];
-  paymentGatewayMode: 'razorpay_live' | 'razorpay_test';
-}
-
-export function AdminDashboard({
-  onExitAdmin,
-  onConfigUpdated,
-  onTrainersUpdated,
-  onBonusesUpdated,
-}: AdminDashboardProps) {
-  // Token kept strictly in React memory (never localStorage)
-  const [authToken, setAuthToken] = useState<string | null>(null);
-  const [authMethod, setAuthMethod] = useState<'firebase_google' | 'admin_passcode' | null>(null);
-  const [authStatusInfo, setAuthStatusInfo] = useState<{
-    firebaseAdminEmail: string;
-    envPasscodeConfigured: boolean;
-    needsFirstRunClaim: boolean;
-  } | null>(null);
-
-  const [passwordInput, setPasswordInput] = useState('');
-  const [authError, setAuthError] = useState('');
+  const [authStatus, setAuthStatus] = useState<AdminAuthStatus | null>(null);
+  const [passcode, setPasscode] = useState('');
+  const [confirmPasscode, setConfirmPasscode] = useState('');
+  const [authError, setAuthError] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
-  const [dashboard, setDashboard] = useState<DashboardPayload | null>(null);
-  const [loadingData, setLoadingData] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
+  const [activeTab, setActiveTab] = useState<AdminTab>('settings');
+  const [config, setConfig] = useState<WebinarConfig | null>(null);
+  const [registrations, setRegistrations] = useState<RegistrationRecord[]>([]);
+  const [emailLogs, setEmailLogs] = useState<EmailDispatchRecord[]>([]);
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
 
-  // Registration table search & filter
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | PaymentStatus>('all');
-
-  // Editable config forms
-  const [configDraft, setConfigDraft] = useState<WebinarConfig | null>(null);
-  const [accessDraft, setAccessDraft] = useState<WebinarAccessConfig | null>(null);
-  const [editingTrainer, setEditingTrainer] = useState<TrainerProfile | null>(null);
-  const [editingBonus, setEditingBonus] = useState<BonusResource | null>(null);
-  const [savingAction, setSavingAction] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'confirmed' | 'pending' | 'failed'>('all');
+  const [saving, setSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/admin/auth/status')
-      .then((r) => r.json())
-      .then((d) => setAuthStatusInfo(d))
-      .catch(() => {});
+    fetch('/api/admin/auth-status', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data: AdminAuthStatus) => setAuthStatus(data))
+      .catch(() => setAuthStatus({ configured: false, needsBootstrap: true, source: 'unconfigured' }));
   }, []);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    window.setTimeout(() => setToastMessage(''), 4000);
-  };
-
-  const fetchDashboardData = useCallback(async (token: string) => {
-    setLoadingData(true);
-    try {
-      const resp = await fetch('/api/admin/dashboard', {
+  const loadOverview = useCallback(
+    async (token: string) => {
+      const res = await fetch('/api/admin/overview', {
         headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store',
       });
-      const data = await resp.json();
-      if (!resp.ok) {
-        setAuthError(data.error || 'Unable to load admin dashboard.');
-        setAuthToken(null);
+      if (!res.ok) {
+        setAdminToken(null);
         return;
       }
-      setDashboard(data as DashboardPayload);
-      setConfigDraft(data.webinarConfig);
-      setAccessDraft(data.webinarAccess);
-    } catch {
-      setAuthError('Network error while connecting to admin API.');
-    } finally {
-      setLoadingData(false);
-    }
-  }, []);
+      const data = await res.json();
+      setConfig(data.webinarConfig);
+      setRegistrations(data.registrations || []);
+      setEmailLogs(data.emailLogs || []);
+      setSupportTickets(data.supportTickets || []);
+    },
+    [setAdminToken]
+  );
 
-  const handleGoogleSignIn = async () => {
-    setAuthError('');
-    setAuthLoading(true);
-    try {
-      const result = await signInWithPopup(auth, googleAuthProvider);
-      const idToken = await result.user.getIdToken();
-      if (result.user.email?.toLowerCase() !== BOOTSTRAPPED_ADMIN_EMAIL.toLowerCase()) {
-        await signOut(auth);
-        setAuthError(
-          `Signed in as ${result.user.email}, which is not listed as an administrator (${BOOTSTRAPPED_ADMIN_EMAIL}).`
-        );
-        return;
-      }
-      setAuthToken(idToken);
-      setAuthMethod('firebase_google');
-      await fetchDashboardData(idToken);
-    } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Google Sign-In was cancelled or blocked.'
-      );
-    } finally {
-      setAuthLoading(false);
+  useEffect(() => {
+    if (adminToken) {
+      void loadOverview(adminToken);
     }
-  };
+  }, [adminToken, loadOverview]);
 
-  const handlePasscodeSubmit = async (e: React.FormEvent) => {
+  async function handleBootstrapSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setAuthError('');
+    setAuthError(null);
+    if (passcode.trim().length < 6) {
+      setAuthError('Passcode must be at least 6 characters.');
+      return;
+    }
+    if (passcode !== confirmPasscode) {
+      setAuthError('Passcodes do not match.');
+      return;
+    }
     setAuthLoading(true);
-    const endpoint = authStatusInfo?.needsFirstRunClaim
-      ? '/api/admin/auth/claim'
-      : '/api/admin/auth/login';
     try {
-      const resp = await fetch(endpoint, {
+      const res = await fetch('/api/admin/bootstrap', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: passwordInput }),
+        body: JSON.stringify({ passcode }),
       });
-      const data = await resp.json();
-      if (!resp.ok) {
-        setAuthError(data.error || 'Authentication failed.');
+      const json = await res.json();
+      if (!res.ok) {
+        setAuthError(json.error || 'Could not claim admin passcode.');
         return;
       }
-      setPasswordInput('');
-      setAuthToken(data.token);
-      setAuthMethod('admin_passcode');
-      if (authStatusInfo?.needsFirstRunClaim) {
-        setAuthStatusInfo((prev) => (prev ? { ...prev, needsFirstRunClaim: false } : prev));
-      }
-      await fetchDashboardData(data.token);
-    } catch {
-      setAuthError('Unable to reach authentication server.');
+      setPasscode('');
+      setConfirmPasscode('');
+      setAdminToken(json.adminToken);
+      setAuthStatus({ configured: true, needsBootstrap: false, source: 'claimed' });
     } finally {
       setAuthLoading(false);
     }
-  };
+  }
 
-  const handleSignOut = async () => {
-    if (authMethod === 'firebase_google') {
-      await signOut(auth).catch(() => {});
+  async function handleLoginSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthLoading(true);
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passcode }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setAuthError(json.error || 'Invalid passcode.');
+        return;
+      }
+      setPasscode('');
+      setAdminToken(json.adminToken);
+    } finally {
+      setAuthLoading(false);
     }
-    setAuthToken(null);
-    setAuthMethod(null);
-    setDashboard(null);
-  };
+  }
 
-  const filteredRegistrations = useMemo(() => {
-    if (!dashboard) return [];
-    const q = searchQuery.trim().toLowerCase();
-    return dashboard.registrations.filter((r) => {
-      if (statusFilter !== 'all' && r.paymentStatus !== statusFilter) return false;
-      if (!q) return true;
-      return (
-        r.fullName.toLowerCase().includes(q) ||
-        r.email.toLowerCase().includes(q) ||
-        r.mobile.includes(q) ||
-        r.registrationCode.toLowerCase().includes(q) ||
-        r.razorpayOrderId.toLowerCase().includes(q) ||
-        r.razorpayPaymentId.toLowerCase().includes(q)
+  async function handleSaveConfig(e: React.FormEvent) {
+    e.preventDefault();
+    if (!adminToken || !config) return;
+    setSaving(true);
+    setSaveMessage(null);
+    setSaveError(null);
+    try {
+      const res = await fetch('/api/admin/config', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify(config),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setSaveError(json.error || 'Failed to update workshop configuration.');
+        return;
+      }
+      setConfig(json.webinarConfig);
+      setSaveMessage(
+        'Saved! Live landing page, checkout pricing, and Student LMS Portal schedule updated immediately.'
       );
-    });
-  }, [dashboard, searchQuery, statusFilter]);
-
-  const handleExportCsv = async () => {
-    if (!authToken) return;
-    try {
-      const resp = await fetch('/api/admin/registrations/export', {
-        headers: { Authorization: `Bearer ${authToken}` },
-      });
-      if (!resp.ok) return;
-      const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `autoneural-registrations-${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      showToast('Exported registrations CSV.');
     } catch {
-      showToast('Failed to export CSV.');
-    }
-  };
-
-  const handleSaveConfig = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!authToken || !configDraft) return;
-    setSavingAction(true);
-    try {
-      const resp = await fetch('/api/admin/config', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify(configDraft),
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        showToast(data.error || 'Could not update webinar config.');
-        return;
-      }
-      if (authMethod === 'firebase_google') {
-        await saveWebinarConfigToFirestore(data.webinarConfig).catch(() => {});
-      }
-      onConfigUpdated(data.webinarConfig);
-      setConfigDraft(data.webinarConfig);
-      await fetchDashboardData(authToken);
-      showToast('Webinar schedule, pricing & countdown updated.');
+      setSaveError('Network error while saving settings.');
     } finally {
-      setSavingAction(false);
+      setSaving(false);
     }
-  };
+  }
 
-  const handleSaveAccess = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!authToken || !accessDraft) return;
-    setSavingAction(true);
-    try {
-      const resp = await fetch('/api/admin/access', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify(accessDraft),
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        showToast(data.error || 'Failed to update access settings.');
-        return;
-      }
-      if (authMethod === 'firebase_google') {
-        await saveWebinarAccessToFirestore(data.webinarAccess).catch(() => {});
-      }
-      setAccessDraft(data.webinarAccess);
-      showToast('Webinar access links & communication settings saved.');
-    } finally {
-      setSavingAction(false);
+  async function handleResendEmail(registrationId: string) {
+    if (!adminToken) return;
+    const res = await fetch('/api/admin/resend-email', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${adminToken}`,
+      },
+      body: JSON.stringify({ registrationId }),
+    });
+    if (res.ok) {
+      setSaveMessage('Confirmation email re-dispatched and logged.');
+      void loadOverview(adminToken);
     }
-  };
+  }
 
-  const handleSaveTrainer = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!authToken || !editingTrainer) return;
-    setSavingAction(true);
-    try {
-      const resp = await fetch(`/api/admin/trainers/${encodeURIComponent(editingTrainer.id)}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify(editingTrainer),
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        showToast(data.error || 'Failed to update trainer.');
-        return;
-      }
-      if (authMethod === 'firebase_google') {
-        await saveTrainerToFirestore(data.trainer).catch(() => {});
-      }
-      await fetchDashboardData(authToken);
-      if (dashboard) {
-        const updatedList = dashboard.trainers.map((t) =>
-          t.id === data.trainer.id ? data.trainer : t
-        );
-        onTrainersUpdated(updatedList);
-      }
-      setEditingTrainer(null);
-      showToast(`Updated trainer profile for ${data.trainer.name}.`);
-    } finally {
-      setSavingAction(false);
-    }
-  };
+  function handleExportCsv() {
+    const headers = [
+      'BookingCode',
+      'FullName',
+      'Email',
+      'Mobile',
+      'Age',
+      'Profession',
+      'Day',
+      'AmountINR',
+      'Status',
+      'PaymentID',
+    ];
+    const rows = registrations.map((r) => [
+      r.registrationCode,
+      `"${r.fullName.replace(/"/g, '""')}"`,
+      r.email,
+      `+91${r.mobile}`,
+      r.ageGroup,
+      `"${r.currentStatus}"`,
+      r.selectedSessionDay,
+      r.amountInr,
+      r.paymentStatus,
+      r.razorpayPaymentId || '',
+    ]);
+    const csv = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `autoneural-registrations-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
-  const handleSaveBonus = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!authToken || !editingBonus) return;
-    setSavingAction(true);
-    try {
-      const resp = await fetch(`/api/admin/bonuses/${encodeURIComponent(editingBonus.id)}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
-        },
-        body: JSON.stringify(editingBonus),
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        showToast(data.error || 'Failed to update bonus resource.');
-        return;
-      }
-      if (authMethod === 'firebase_google') {
-        await saveBonusToFirestore(data.bonus).catch(() => {});
-      }
-      await fetchDashboardData(authToken);
-      if (dashboard) {
-        const updatedList = dashboard.bonuses.map((b) =>
-          b.id === data.bonus.id ? data.bonus : b
-        );
-        onBonusesUpdated(updatedList);
-      }
-      setEditingBonus(null);
-      showToast(`Updated bonus resource: ${data.bonus.title}.`);
-    } finally {
-      setSavingAction(false);
-    }
-  };
-
-  // --- Unauthenticated Gate ---
-  if (!authToken || !dashboard) {
+  // Admin Gate (First-Run Setup or Sign-In)
+  if (!adminToken) {
+    const needsSetup = authStatus?.needsBootstrap ?? false;
     return (
-      <div className="min-h-screen bg-[#0B1020] text-white flex flex-col justify-center items-center px-4 py-12">
-        <div className="w-full max-w-md rounded-2xl bg-white text-[#151A2D] p-7 sm:p-8 border border-slate-200 space-y-6">
-          <div className="flex items-center justify-between">
-            <img
-              src={BRAND_LOGO_URL}
-              alt="AutoNeural"
-              referrerPolicy="no-referrer"
-              className="h-8 w-auto object-contain"
-            />
-            <button
-              type="button"
-              onClick={onExitAdmin}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#64748B] hover:text-[#0B1020] cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Back to Website
-            </button>
-          </div>
-
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-[#0066FF]">Protected Administration</p>
-            <h1 className="text-2xl font-extrabold text-[#0B1020]">
-              AutoNeural Admin Dashboard
+      <div className="min-h-screen bg-[#F8F8F9] flex flex-col justify-center px-4 py-12">
+        <div className="mx-auto w-full max-w-md space-y-6">
+          <div className="text-center space-y-3">
+            <Link href="/" className="inline-block">
+              <img
+                src={BRAND_LOGO_URL}
+                alt="AutoNeural Institute of Technology"
+                className="h-10 w-auto mx-auto"
+              />
+            </Link>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#111318] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+              <Shield className="h-3.5 w-3.5 text-[#93C5FD]" aria-hidden="true" />
+              Master Admin Control
+            </div>
+            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#111318]">
+              {needsSetup ? 'Set Master Admin Passcode' : 'Master Admin Sign-In'}
             </h1>
-            <p className="text-sm text-[#64748B]">
-              Manage registrations, Razorpay transactions, countdown deadlines, next session date,
-              trainers, and webinar access links.
+            <p className="text-sm text-[#4B5563]">
+              {needsSetup
+                ? 'First-run setup: create a secure Master Admin passcode to manage workshop dates, timings, pricing, and student registrations.'
+                : 'Enter your Master Admin passcode to manage live dates, timings, pricing, and bookings.'}
             </p>
           </div>
 
-          {authError && (
-            <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
-              {authError}
-            </div>
-          )}
-
-          {/* Primary Firebase Google Admin Auth */}
-          <button
-            type="button"
-            disabled={authLoading}
-            onClick={handleGoogleSignIn}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#0B1020] hover:bg-[#121A31] text-white font-semibold text-sm px-4 py-3 transition-colors cursor-pointer disabled:opacity-60"
+          <form
+            onSubmit={needsSetup ? handleBootstrapSubmit : handleLoginSubmit}
+            className="rounded-3xl border border-[#E5E7EB] bg-white p-6 sm:p-7 shadow-sm space-y-4"
           >
-            <Shield className="h-4 w-4 text-[#10B8C4]" aria-hidden="true" />
-            <span>Sign in with Admin Google Account</span>
-          </button>
+            {authError && (
+              <div
+                role="alert"
+                className="rounded-xl border border-[#2563EB]/30 bg-[#EFF6FF] p-3 text-xs font-semibold text-[#2563EB]"
+              >
+                {authError}
+              </div>
+            )}
 
-          <div className="relative flex items-center py-1">
-            <div className="flex-grow border-t border-slate-200" />
-            <span className="mx-3 text-xs text-[#64748B]">or administrator passcode</span>
-            <div className="flex-grow border-t border-slate-200" />
-          </div>
-
-          <form onSubmit={handlePasscodeSubmit} className="space-y-4">
             <div>
-              <label htmlFor="admin-passcode" className="block text-xs font-semibold text-[#151A2D] mb-1.5">
-                {authStatusInfo?.needsFirstRunClaim
-                  ? 'First-Run Setup: Create Administrator Password (min 8 chars)'
-                  : 'Administrator Password'}
+              <label
+                htmlFor="admin-passcode"
+                className="block text-xs font-bold text-[#111318] mb-1.5"
+              >
+                {needsSetup ? 'Create Admin Passcode (min 6 characters)' : 'Admin Passcode'}
               </label>
               <input
                 id="admin-passcode"
                 type="password"
                 required
-                minLength={8}
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder={
-                  authStatusInfo?.needsFirstRunClaim
-                    ? 'Set your initial admin password'
-                    : 'Enter administrator password'
-                }
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-[#151A2D] focus:outline-2 focus:outline-[#0066FF]"
+                minLength={6}
+                value={passcode}
+                onChange={(e) => setPasscode(e.target.value)}
+                placeholder="Enter passcode"
+                className="w-full rounded-xl border border-[#D1D5DB] px-3.5 py-2.5 text-sm font-medium focus:border-[#111318] focus:outline-none"
               />
             </div>
+
+            {needsSetup && (
+              <div>
+                <label
+                  htmlFor="admin-passcode-confirm"
+                  className="block text-xs font-bold text-[#111318] mb-1.5"
+                >
+                  Confirm Admin Passcode
+                </label>
+                <input
+                  id="admin-passcode-confirm"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={confirmPasscode}
+                  onChange={(e) => setConfirmPasscode(e.target.value)}
+                  placeholder="Re-enter passcode"
+                  className="w-full rounded-xl border border-[#D1D5DB] px-3.5 py-2.5 text-sm font-medium focus:border-[#111318] focus:outline-none"
+                />
+              </div>
+            )}
 
             <button
               type="submit"
               disabled={authLoading}
-              className="w-full rounded-lg bg-[#0066FF] hover:bg-[#0052CC] text-white font-semibold text-sm px-4 py-3 transition-colors cursor-pointer disabled:opacity-60"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#111318] px-5 py-3.5 font-display text-sm font-extrabold text-white hover:bg-[#2563EB] transition-colors cursor-pointer"
             >
+              <Lock className="h-4 w-4" aria-hidden="true" />
               {authLoading
                 ? 'Verifying...'
-                : authStatusInfo?.needsFirstRunClaim
-                  ? 'Claim Admin Access & Open Dashboard'
-                  : 'Sign In to Dashboard'}
+                : needsSetup
+                  ? 'Claim Admin Access & Continue'
+                  : 'Unlock Master Admin Panel'}
             </button>
+
+            <div className="pt-2 text-center">
+              <Link
+                href="/"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4B5563] hover:text-[#111318]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                Back to Public Website
+              </Link>
+            </div>
           </form>
         </div>
       </div>
     );
   }
 
-  const navItems: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
-    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'registrations', label: 'Registrations & Payments', icon: Users },
-    { id: 'config', label: 'Schedule & Countdown', icon: Calendar },
-    { id: 'content', label: 'Trainers & Bonuses', icon: Gift },
-    { id: 'access', label: 'Access & Automation', icon: Link2 },
-  ];
+  const confirmedCount = registrations.filter((r) => r.paymentStatus === 'confirmed').length;
+  const totalRevenueInr = registrations
+    .filter((r) => r.paymentStatus === 'confirmed')
+    .reduce((sum, r) => sum + r.amountInr, 0);
 
-  const toLocalDateTimeInput = (iso: string) => {
-    const d = new Date(iso);
-    if (Number.isNaN(d.getTime())) return '';
-    // Represent in IST (+05:30) for admin editing clarity
-    const ist = new Date(d.getTime() + 5.5 * 60 * 60 * 1000);
-    return ist.toISOString().slice(0, 16);
-  };
-
-  const fromIstLocalInput = (val: string) => {
-    if (!val) return '';
-    return new Date(`${val}:00+05:30`).toISOString();
-  };
+  const filteredRegs = registrations.filter((r) => {
+    const matchesStatus = statusFilter === 'all' || r.paymentStatus === statusFilter;
+    const q = searchQuery.trim().toLowerCase();
+    const matchesQuery =
+      !q ||
+      r.fullName.toLowerCase().includes(q) ||
+      r.email.toLowerCase().includes(q) ||
+      r.registrationCode.toLowerCase().includes(q) ||
+      r.mobile.includes(q);
+    return matchesStatus && matchesQuery;
+  });
 
   return (
-    <div className="min-h-screen bg-[#F5F7FB] flex flex-col lg:flex-row">
-      {/* Sidebar */}
-      <aside className="lg:w-64 bg-[#0B1020] text-white flex flex-col justify-between shrink-0 border-b lg:border-b-0 lg:border-r border-white/10">
-        <div>
-          <div className="p-5 border-b border-white/10 flex items-center justify-between gap-3">
-            <div className="rounded bg-white px-2.5 py-1.5">
+    <div className="min-h-screen bg-[#F8F8F9] text-[#111318]">
+      {/* Top Admin Bar */}
+      <header className="sticky top-0 z-30 border-b border-[#E5E7EB] bg-white">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link href="/">
               <img
                 src={BRAND_LOGO_URL}
-                alt="AutoNeural"
-                referrerPolicy="no-referrer"
-                className="h-6 w-auto object-contain"
+                alt="AutoNeural Institute of Technology"
+                className="h-8 w-auto"
               />
-            </div>
-            <span className="text-[11px] font-semibold text-[#10B8C4]">Admin</span>
+            </Link>
+            <span className="rounded-md bg-[#111318] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
+              Master Admin
+            </span>
           </div>
 
-          <nav aria-label="Admin navigation" className="p-3 flex lg:flex-col gap-1 overflow-x-auto">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-[#0066FF] text-white'
-                      : 'text-slate-300 hover:bg-white/5 hover:text-white'
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="hidden lg:block p-4 border-t border-white/10 space-y-3">
-          <p className="text-xs text-slate-400 truncate">{dashboard.adminUser.email}</p>
-          <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2.5">
+            <Link
+              href="/"
+              className="rounded-lg border border-[#E5E7EB] px-3 py-2 text-xs font-bold text-[#111318] hover:bg-[#F8F8F9]"
+            >
+              View Live Site
+            </Link>
             <button
               type="button"
-              onClick={onExitAdmin}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-slate-200 hover:text-white cursor-pointer"
+              onClick={() => void loadOverview(adminToken)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E7EB] px-3 py-2 text-xs font-bold text-[#4B5563] hover:text-[#111318] cursor-pointer"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>View Public Landing Page</span>
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Refresh
             </button>
             <button
               type="button"
-              onClick={handleSignOut}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-rose-300 hover:text-rose-200 cursor-pointer"
+              onClick={() => setAdminToken(null)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#EFF6FF] px-3 py-2 text-xs font-bold text-[#2563EB] hover:bg-[#DBEAFE] cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Sign Out</span>
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              Sign Out
             </button>
           </div>
         </div>
-      </aside>
+      </header>
 
-      {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Bar */}
-        <header className="bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-xs text-[#64748B] truncate">
-              AutoNeural Institute of Technology /{' '}
-              <span className="font-semibold text-[#0B1020]">
-                {navItems.find((i) => i.id === activeTab)?.label}
-              </span>
-            </p>
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {/* Live Metrics Summary */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#6B7280]">
+              Active Offer Price
+            </div>
+            <div className="mt-1 font-display text-3xl font-extrabold text-[#2563EB] tabular-nums">
+              ₹{config?.offerPriceInr ?? 9}
+            </div>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={() => void fetchDashboardData(authToken)}
-              disabled={loadingData}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-[#151A2D] cursor-pointer"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loadingData ? 'animate-spin' : ''}`} />
-              <span>Refresh</span>
-            </button>
-            <button
-              type="button"
-              onClick={onExitAdmin}
-              className="lg:hidden rounded-lg bg-[#0B1020] text-white px-3 py-2 text-xs font-semibold cursor-pointer"
-            >
-              Landing Page
-            </button>
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#6B7280]">
+              Confirmed Seats
+            </div>
+            <div className="mt-1 font-display text-3xl font-extrabold text-[#111318] tabular-nums">
+              {confirmedCount}
+            </div>
           </div>
-        </header>
-
-        <main className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-6xl w-full">
-          {toastMessage && (
-            <div
-              role="status"
-              className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 flex items-center gap-2"
-            >
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-              <span>{toastMessage}</span>
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#6B7280]">
+              Verified Revenue
             </div>
-          )}
-
-          {/* TAB 1: OVERVIEW */}
-          {activeTab === 'overview' && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="rounded-xl bg-white border border-slate-200 p-5">
-                  <p className="text-xs font-medium text-[#64748B]">Total Registrations</p>
-                  <p className="mt-2 font-mono text-3xl font-extrabold text-[#0B1020] tabular-nums">
-                    {dashboard.stats.totalRegistrations}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-white border border-slate-200 p-5">
-                  <p className="text-xs font-medium text-[#64748B]">Confirmed Paid Seats</p>
-                  <p className="mt-2 font-mono text-3xl font-extrabold text-emerald-700 tabular-nums">
-                    {dashboard.stats.confirmedCount}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-white border border-slate-200 p-5">
-                  <p className="text-xs font-medium text-[#64748B]">Verified Revenue</p>
-                  <p className="mt-2 font-mono text-3xl font-extrabold text-[#0066FF] tabular-nums">
-                    ₹{dashboard.stats.totalRevenueInr.toLocaleString('en-IN')}
-                  </p>
-                </div>
-                <div className="rounded-xl bg-white border border-slate-200 p-5">
-                  <p className="text-xs font-medium text-[#64748B]">Payment Conversion</p>
-                  <p className="mt-2 font-mono text-3xl font-extrabold text-[#0B1020] tabular-nums">
-                    {dashboard.stats.conversionRatePct}%
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="rounded-xl bg-white border border-slate-200 p-6 space-y-3">
-                  <h2 className="text-base font-bold text-[#0B1020]">Active Offer Snapshot</h2>
-                  <dl className="grid grid-cols-2 gap-3 text-sm pt-1">
-                    <div>
-                      <dt className="text-xs text-[#64748B]">Promotional Price</dt>
-                      <dd className="font-mono font-bold text-[#0B1020]">
-                        ₹{dashboard.webinarConfig.offerPriceInr} (Orig. ₹
-                        {dashboard.webinarConfig.originalPriceInr})
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-[#64748B]">Offer Status</dt>
-                      <dd className="font-semibold capitalize text-[#0B1020]">
-                        {dashboard.webinarConfig.offerStatus}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-[#64748B]">Countdown Deadline</dt>
-                      <dd className="text-xs font-mono text-[#151A2D]">
-                        {formatIstDateTime(dashboard.webinarConfig.countdownDeadlineIso)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs text-[#64748B]">Next Session Date</dt>
-                      <dd className="text-xs font-semibold text-[#151A2D]">
-                        {dashboard.webinarConfig.nextSessionDate || 'Not set (Weekend recurring)'}
-                      </dd>
-                    </div>
-                  </dl>
-                </div>
-
-                <div className="rounded-xl bg-white border border-slate-200 p-6 space-y-3">
-                  <h2 className="text-base font-bold text-[#0B1020]">Transaction Breakdown</h2>
-                  <div className="grid grid-cols-3 gap-3 pt-1 text-center">
-                    <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3">
-                      <p className="font-mono text-xl font-bold text-emerald-800 tabular-nums">
-                        {dashboard.stats.confirmedCount}
-                      </p>
-                      <p className="text-xs text-emerald-700">Confirmed</p>
-                    </div>
-                    <div className="rounded-lg bg-amber-50 border border-amber-200 p-3">
-                      <p className="font-mono text-xl font-bold text-amber-800 tabular-nums">
-                        {dashboard.stats.pendingCount}
-                      </p>
-                      <p className="text-xs text-amber-700">Pending</p>
-                    </div>
-                    <div className="rounded-lg bg-rose-50 border border-rose-200 p-3">
-                      <p className="font-mono text-xl font-bold text-rose-800 tabular-nums">
-                        {dashboard.stats.failedCount}
-                      </p>
-                      <p className="text-xs text-rose-700">Failed</p>
-                    </div>
-                  </div>
-                  <p className="text-xs text-[#64748B] pt-1">
-                    Gateway Mode:{' '}
-                    <strong className="text-[#0B1020]">
-                      {dashboard.paymentGatewayMode === 'razorpay_live'
-                        ? 'Razorpay Live API'
-                        : 'Razorpay Sandbox Test Mode (Add RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in Secrets for live payments)'}
-                    </strong>
-                  </p>
-                </div>
-              </div>
+            <div className="mt-1 font-display text-3xl font-extrabold text-[#111318] tabular-nums">
+              ₹{formatInrNumber(totalRevenueInr)}
             </div>
-          )}
-
-          {/* TAB 2: REGISTRATIONS & PAYMENTS */}
-          {activeTab === 'registrations' && (
-            <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="relative flex-1 max-w-md">
-                  <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="search"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search name, email, mobile, or order ID..."
-                    aria-label="Search registrations"
-                    className="w-full rounded-lg border border-slate-300 bg-white pl-10 pr-4 py-2.5 text-sm text-[#151A2D]"
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1">
-                    {(['all', 'confirmed', 'pending', 'failed'] as const).map((st) => (
-                      <button
-                        key={st}
-                        type="button"
-                        onClick={() => setStatusFilter(st)}
-                        className={`rounded-md px-3 py-1.5 text-xs font-semibold capitalize cursor-pointer ${
-                          statusFilter === st
-                            ? 'bg-[#0B1020] text-white'
-                            : 'text-[#64748B] hover:text-[#0B1020]'
-                        }`}
-                      >
-                        {st}
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={handleExportCsv}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0066FF] hover:bg-[#0052CC] text-white text-xs font-semibold px-4 py-2.5 cursor-pointer"
-                  >
-                    <Download className="h-3.5 w-3.5" />
-                    <span>Export CSV</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="rounded-xl bg-white border border-slate-200 overflow-x-auto">
-                {filteredRegistrations.length === 0 ? (
-                  <div className="p-10 text-center space-y-2">
-                    <p className="text-sm font-semibold text-[#0B1020]">
-                      No registrations match the current filter.
-                    </p>
-                    <p className="text-xs text-[#64748B]">
-                      New participant registrations and Razorpay transactions appear here immediately.
-                    </p>
-                  </div>
-                ) : (
-                  <table className="w-full text-left border-collapse text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-[#F5F7FB] text-xs font-semibold text-[#64748B]">
-                        <th className="py-3 px-4">Code &amp; Participant</th>
-                        <th className="py-3 px-4">Contact</th>
-                        <th className="py-3 px-4">Profile</th>
-                        <th className="py-3 px-4">Payment Status</th>
-                        <th className="py-3 px-4">Order / Payment ID</th>
-                        <th className="py-3 px-4 text-right">Amount</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {filteredRegistrations.map((reg) => (
-                        <tr key={reg.id} className="hover:bg-slate-50/70">
-                          <td className="py-3.5 px-4">
-                            <p className="font-semibold text-[#0B1020]">{reg.fullName}</p>
-                            <p className="font-mono text-xs text-[#64748B] tabular-nums">
-                              {reg.registrationCode}
-                            </p>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <p className="text-xs text-[#151A2D]">{reg.email}</p>
-                            <p className="font-mono text-xs text-[#64748B] tabular-nums">
-                              +91 {reg.mobile}
-                            </p>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center gap-1.5">
-                              <span className="inline-block rounded bg-[#0057FF]/10 text-[#0057FF] px-1.5 py-0.5 text-[11px] font-bold">
-                                {reg.selectedSessionDay || 'Saturday'}
-                              </span>
-                              <span className="text-xs font-medium text-[#151A2D]">
-                                {reg.currentStatus}
-                              </span>
-                            </div>
-                            {reg.background && (
-                              <p className="text-xs text-[#64748B] truncate max-w-[180px] mt-0.5">
-                                {reg.background}
-                              </p>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <span
-                              className={`text-xs font-bold capitalize ${
-                                reg.paymentStatus === 'confirmed'
-                                  ? 'text-emerald-700'
-                                  : reg.paymentStatus === 'failed'
-                                    ? 'text-rose-700'
-                                    : 'text-amber-700'
-                              }`}
-                            >
-                              {reg.paymentStatus}
-                            </span>
-                            {reg.failureReason && (
-                              <p className="text-[11px] text-rose-600 max-w-[200px] truncate">
-                                {reg.failureReason}
-                              </p>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4 font-mono text-[11px] text-[#64748B]">
-                            <p>{reg.razorpayOrderId}</p>
-                            {reg.razorpayPaymentId && (
-                              <p className="text-[#151A2D]">{reg.razorpayPaymentId}</p>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4 text-right font-mono font-bold text-[#0B1020] tabular-nums">
-                            ₹{reg.amountInr}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </div>
+          </div>
+          <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#6B7280]">
+              Confirmation Emails
             </div>
-          )}
+            <div className="mt-1 font-display text-3xl font-extrabold text-[#111318] tabular-nums">
+              {emailLogs.length}
+            </div>
+          </div>
+        </div>
 
-          {/* TAB 3: SCHEDULE, PRICING & COUNTDOWN */}
-          {activeTab === 'config' && configDraft && (
-            <form
-              onSubmit={handleSaveConfig}
-              className="rounded-xl bg-white border border-slate-200 p-6 sm:p-7 space-y-5 max-w-3xl"
-            >
+        {/* Navigation Tabs */}
+        <div className="flex flex-wrap gap-2 border-b border-[#E5E7EB] pb-3">
+          {(
+            [
+              { id: 'settings', label: 'Time, Date & Price Controls', icon: Settings },
+              {
+                id: 'registrations',
+                label: `Registrations (${registrations.length})`,
+                icon: Users,
+              },
+              {
+                id: 'emails',
+                label: `Mail & Support Logs (${emailLogs.length})`,
+                icon: Mail,
+              },
+            ] as const
+          ).map((t) => {
+            const Icon = t.icon;
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setActiveTab(t.id)}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#111318] text-white'
+                    : 'bg-white border border-[#E5E7EB] text-[#4B5563] hover:text-[#111318]'
+                }`}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {saveMessage && (
+          <div className="flex items-center gap-2 rounded-xl border border-[#2563EB]/25 bg-[#EFF6FF] px-4 py-3 text-xs sm:text-sm font-bold text-[#111318]">
+            <CheckCircle2 className="h-4 w-4 text-[#2563EB] shrink-0" aria-hidden="true" />
+            {saveMessage}
+          </div>
+        )}
+
+        {saveError && (
+          <div className="rounded-xl border border-[#2563EB] bg-[#EFF6FF] px-4 py-3 text-xs sm:text-sm font-bold text-[#2563EB]">
+            {saveError}
+          </div>
+        )}
+
+        {/* TAB 1: MASTER TIME, DATE & PRICE CONTROLS */}
+        {activeTab === 'settings' && config && (
+          <form
+            onSubmit={handleSaveConfig}
+            className="rounded-3xl border border-[#E5E7EB] bg-white p-6 sm:p-8 space-y-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#F3F4F6]">
               <div>
-                <h2 className="text-lg font-bold text-[#0B1020]">
-                  Webinar Offer, Class Schedule &amp; Countdown Controls
-                </h2>
-                <p className="text-xs text-[#64748B]">
-                  Updates apply immediately across the landing page and payment order creation.
+                <h1 className="font-display text-xl font-extrabold text-[#111318]">
+                  Live Workshop Time, Date &amp; Price Settings
+                </h1>
+                <p className="text-xs text-[#6B7280] mt-0.5">
+                  Changes sync instantaneously to the Landing Page, Checkout Page, and Student LMS
+                  Portal.
                 </p>
               </div>
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-5 py-3 text-xs font-bold text-white hover:bg-[#1D4ED8] transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <Save className="h-4 w-4" aria-hidden="true" />
+                {saving ? 'Saving...' : 'Save Live Changes'}
+              </button>
+            </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="cfg-offer-price" className="block text-xs font-semibold text-[#151A2D] mb-1">
-                    Promotional Offer Price (INR)
-                  </label>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div>
+                <label
+                  htmlFor="cfg-offer-price"
+                  className="block text-xs font-bold text-[#111318] mb-1.5"
+                >
+                  Offer Price (INR ₹)
+                </label>
+                <input
+                  id="cfg-offer-price"
+                  type="number"
+                  min={1}
+                  max={50000}
+                  value={config.offerPriceInr}
+                  onChange={(e) =>
+                    setConfig({ ...config, offerPriceInr: Number(e.target.value) || 0 })
+                  }
+                  className="w-full rounded-xl border border-[#D1D5DB] px-3.5 py-2.5 text-sm font-bold"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="cfg-original-price"
+                  className="block text-xs font-bold text-[#111318] mb-1.5"
+                >
+                  Original Strike-Through Price (INR ₹)
+                </label>
+                <input
+                  id="cfg-original-price"
+                  type="number"
+                  min={1}
+                  max={200000}
+                  value={config.originalPriceInr}
+                  onChange={(e) =>
+                    setConfig({ ...config, originalPriceInr: Number(e.target.value) || 0 })
+                  }
+                  className="w-full rounded-xl border border-[#D1D5DB] px-3.5 py-2.5 text-sm font-bold"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="cfg-gst-label"
+                  className="block text-xs font-bold text-[#111318] mb-1.5"
+                >
+                  Tax Suffix Label (e.g. + GST)
+                </label>
+                <input
+                  id="cfg-gst-label"
+                  type="text"
+                  value={config.gstLabel}
+                  onChange={(e) => setConfig({ ...config, gstLabel: e.target.value })}
+                  className="w-full rounded-xl border border-[#D1D5DB] px-3.5 py-2.5 text-sm font-medium"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div>
+                <label
+                  htmlFor="cfg-sat-date"
+                  className="block text-xs font-bold text-[#111318] mb-1.5"
+                >
+                  Saturday Session Date
+                </label>
+                <input
+                  id="cfg-sat-date"
+                  type="text"
+                  value={config.saturdayDate}
+                  onChange={(e) => setConfig({ ...config, saturdayDate: e.target.value })}
+                  className="w-full rounded-xl border border-[#D1D5DB] px-3.5 py-2.5 text-sm font-medium"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="cfg-sun-date"
+                  className="block text-xs font-bold text-[#111318] mb-1.5"
+                >
+                  Sunday Session Date
+                </label>
+                <input
+                  id="cfg-sun-date"
+                  type="text"
+                  value={config.sundayDate}
+                  onChange={(e) => setConfig({ ...config, sundayDate: e.target.value })}
+                  className="w-full rounded-xl border border-[#D1D5DB] px-3.5 py-2.5 text-sm font-medium"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="cfg-time"
+                  className="block text-xs font-bold text-[#111318] mb-1.5"
+                >
+                  Start Time (IST)
+                </label>
+                <input
+                  id="cfg-time"
+                  type="text"
+                  value={config.scheduleTime}
+                  onChange={(e) => setConfig({ ...config, scheduleTime: e.target.value })}
+                  className="w-full rounded-xl border border-[#D1D5DB] px-3.5 py-2.5 text-sm font-medium"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="cfg-duration"
+                  className="block text-xs font-bold text-[#111318] mb-1.5"
+                >
+                  Session Duration
+                </label>
+                <input
+                  id="cfg-duration"
+                  type="text"
+                  value={config.durationLabel}
+                  onChange={(e) => setConfig({ ...config, durationLabel: e.target.value })}
+                  className="w-full rounded-xl border border-[#D1D5DB] px-3.5 py-2.5 text-sm font-medium"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label
+                  htmlFor="cfg-title"
+                  className="block text-xs font-bold text-[#111318] mb-1.5"
+                >
+                  Workshop Title (Portal &amp; Emails)
+                </label>
+                <input
+                  id="cfg-title"
+                  type="text"
+                  value={config.title}
+                  onChange={(e) => setConfig({ ...config, title: e.target.value })}
+                  className="w-full rounded-xl border border-[#D1D5DB] px-3.5 py-2.5 text-sm font-medium"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="cfg-platform"
+                  className="block text-xs font-bold text-[#111318] mb-1.5"
+                >
+                  Meeting Platform &amp; Offer Status
+                </label>
+                <div className="grid grid-cols-2 gap-2.5">
                   <input
-                    id="cfg-offer-price"
-                    type="number"
-                    min={1}
-                    max={100000}
-                    value={configDraft.offerPriceInr}
-                    onChange={(e) =>
-                      setConfigDraft({ ...configDraft, offerPriceInr: Number(e.target.value) })
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-mono"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="cfg-orig-price" className="block text-xs font-semibold text-[#151A2D] mb-1">
-                    Original Crossed-Out Price (INR)
-                  </label>
-                  <input
-                    id="cfg-orig-price"
-                    type="number"
-                    min={1}
-                    max={500000}
-                    value={configDraft.originalPriceInr}
-                    onChange={(e) =>
-                      setConfigDraft({ ...configDraft, originalPriceInr: Number(e.target.value) })
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-mono"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="cfg-days" className="block text-xs font-semibold text-[#151A2D] mb-1">
-                    Class Schedule Days
-                  </label>
-                  <input
-                    id="cfg-days"
+                    id="cfg-platform"
                     type="text"
-                    value={configDraft.scheduleDays}
-                    onChange={(e) =>
-                      setConfigDraft({ ...configDraft, scheduleDays: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm"
+                    value={config.meetingPlatform}
+                    onChange={(e) => setConfig({ ...config, meetingPlatform: e.target.value })}
+                    className="w-full rounded-xl border border-[#D1D5DB] px-3.5 py-2.5 text-sm font-medium"
                   />
-                </div>
-                <div>
-                  <label htmlFor="cfg-time" className="block text-xs font-semibold text-[#151A2D] mb-1">
-                    Class Timing (IST)
-                  </label>
-                  <input
-                    id="cfg-time"
-                    type="text"
-                    value={configDraft.scheduleTime}
-                    onChange={(e) =>
-                      setConfigDraft({ ...configDraft, scheduleTime: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label htmlFor="cfg-next-date" className="block text-xs font-semibold text-[#151A2D] mb-1">
-                    Next Configured Session Date (Leave blank if not announced yet)
-                  </label>
-                  <input
-                    id="cfg-next-date"
-                    type="text"
-                    placeholder="e.g., Saturday, 19 Dec 2026 · 3:00 PM IST"
-                    value={configDraft.nextSessionDate}
-                    onChange={(e) =>
-                      setConfigDraft({ ...configDraft, nextSessionDate: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="cfg-deadline" className="block text-xs font-semibold text-[#151A2D] mb-1">
-                    Countdown Deadline (Asia/Kolkata IST)
-                  </label>
-                  <input
-                    id="cfg-deadline"
-                    type="datetime-local"
-                    value={toLocalDateTimeInput(configDraft.countdownDeadlineIso)}
-                    onChange={(e) => {
-                      const iso = fromIstLocalInput(e.target.value);
-                      if (iso) setConfigDraft({ ...configDraft, countdownDeadlineIso: iso });
-                    }}
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-mono"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="cfg-status" className="block text-xs font-semibold text-[#151A2D] mb-1">
-                    Offer Status
-                  </label>
                   <select
-                    id="cfg-status"
-                    value={configDraft.offerStatus}
+                    aria-label="Offer status"
+                    value={config.offerStatus}
                     onChange={(e) =>
-                      setConfigDraft({
-                        ...configDraft,
-                        offerStatus: e.target.value as OfferStatus,
-                      })
+                      setConfig({ ...config, offerStatus: e.target.value as OfferStatus })
                     }
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm"
+                    className="w-full rounded-xl border border-[#D1D5DB] bg-white px-3 py-2.5 text-sm font-bold"
                   >
-                    <option value="active">Active (Accepting Registrations)</option>
-                    <option value="expired">Expired (Offer Window Ended)</option>
-                    <option value="closed">Closed (Seats Full)</option>
+                    <option value="active">Active</option>
+                    <option value="expired">Expired</option>
+                    <option value="closed">Closed</option>
                   </select>
                 </div>
-                <div className="sm:col-span-2">
-                  <label htmlFor="cfg-gst" className="block text-xs font-semibold text-[#151A2D] mb-1">
-                    Tax / Pricing Disclosure Note
-                  </label>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2 border-t border-[#F3F4F6]">
+              <div>
+                <label
+                  htmlFor="cfg-join-url"
+                  className="block text-xs font-bold text-[#111318] mb-1.5"
+                >
+                  Live Session Joining Link (HTTPS)
+                </label>
+                <input
+                  id="cfg-join-url"
+                  type="url"
+                  value={config.liveJoinUrl}
+                  onChange={(e) => setConfig({ ...config, liveJoinUrl: e.target.value })}
+                  className="w-full rounded-xl border border-[#D1D5DB] px-3.5 py-2.5 text-sm font-mono"
+                />
+              </div>
+
+              <div className="flex items-end">
+                <label className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-[#F8F8F9] px-4 py-3 w-full cursor-pointer">
                   <input
-                    id="cfg-gst"
-                    type="text"
-                    value={configDraft.gstNote}
-                    onChange={(e) => setConfigDraft({ ...configDraft, gstNote: e.target.value })}
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm"
-                  />
-                </div>
-                <div className="sm:col-span-2">
-                  <label htmlFor="cfg-expired-msg" className="block text-xs font-semibold text-[#151A2D] mb-1">
-                    Expired / Closed Offer Message
-                  </label>
-                  <input
-                    id="cfg-expired-msg"
-                    type="text"
-                    value={configDraft.expiredMessage}
+                    type="checkbox"
+                    checked={config.showJoiningLink}
                     onChange={(e) =>
-                      setConfigDraft({ ...configDraft, expiredMessage: e.target.value })
+                      setConfig({ ...config, showJoiningLink: e.target.checked })
                     }
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm"
+                    className="h-4 w-4 accent-[#2563EB]"
                   />
-                </div>
+                  <span className="text-xs font-bold text-[#111318]">
+                    Reveal clickable Join Button inside Student LMS Portal now
+                  </span>
+                </label>
+              </div>
+            </div>
+          </form>
+        )}
+
+        {/* TAB 2: REGISTRATIONS TABLE */}
+        {activeTab === 'registrations' && (
+          <div className="rounded-3xl border border-[#E5E7EB] bg-white overflow-hidden">
+            <div className="p-5 border-b border-[#E5E7EB] flex flex-wrap items-center justify-between gap-3">
+              <div className="relative flex-1 min-w-[220px] max-w-sm">
+                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9CA3AF]" />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search name, email, code..."
+                  className="w-full rounded-xl border border-[#D1D5DB] pl-9 pr-3 py-2 text-xs font-medium"
+                />
               </div>
 
-              <button
-                type="submit"
-                disabled={savingAction}
-                className="rounded-lg bg-[#0066FF] hover:bg-[#0052CC] text-white font-semibold text-sm px-6 py-3 cursor-pointer disabled:opacity-60"
-              >
-                {savingAction ? 'Saving Changes...' : 'Save Live Configuration'}
-              </button>
-            </form>
-          )}
+              <div className="flex items-center gap-2">
+                <select
+                  aria-label="Filter registrations by status"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+                  className="rounded-xl border border-[#D1D5DB] bg-white px-3 py-2 text-xs font-bold"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="confirmed">Confirmed</option>
+                  <option value="pending">Pending</option>
+                  <option value="failed">Failed</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#111318] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#2563EB] cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  Export CSV
+                </button>
+              </div>
+            </div>
 
-          {/* TAB 4: TRAINERS & BONUSES */}
-          {activeTab === 'content' && (
-            <div className="space-y-8">
-              <div className="space-y-3">
-                <h2 className="text-lg font-bold text-[#0B1020]">Manage Trainer Profiles (6)</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {dashboard.trainers.map((t) => (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-[#F8F8F9] border-b border-[#E5E7EB] text-[#6B7280] uppercase">
+                  <tr>
+                    <th className="px-4 py-3 font-bold">Booking Code</th>
+                    <th className="px-4 py-3 font-bold">Student</th>
+                    <th className="px-4 py-3 font-bold">Day</th>
+                    <th className="px-4 py-3 font-bold">Amount</th>
+                    <th className="px-4 py-3 font-bold">Status</th>
+                    <th className="px-4 py-3 font-bold">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F3F4F6]">
+                  {filteredRegs.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-8 text-center text-[#6B7280] font-semibold">
+                        No registrations matching current filters.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredRegs.map((r) => (
+                      <tr key={r.id} className="hover:bg-[#F8F8F9]">
+                        <td className="px-4 py-3 font-mono font-bold text-[#111318]">
+                          {r.registrationCode}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-bold text-[#111318]">{r.fullName}</div>
+                          <div className="text-[#6B7280]">
+                            {r.email} · +91 {r.mobile}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 font-semibold">{r.selectedSessionDay}</td>
+                        <td className="px-4 py-3 font-bold tabular-nums">₹{r.amountInr}</td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 font-bold uppercase text-[10px] ${
+                              r.paymentStatus === 'confirmed'
+                                ? 'bg-[#111318] text-white'
+                                : r.paymentStatus === 'failed'
+                                  ? 'bg-[#EFF6FF] text-[#2563EB]'
+                                  : 'bg-[#F3F4F6] text-[#4B5563]'
+                            }`}
+                          >
+                            {r.paymentStatus}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <button
+                            type="button"
+                            onClick={() => handleResendEmail(r.id)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] px-2.5 py-1.5 font-bold text-[#111318] hover:border-[#2563EB] hover:text-[#2563EB] cursor-pointer"
+                          >
+                            <Send className="h-3 w-3" aria-hidden="true" />
+                            Resend Mail
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: CONFIRMATION EMAILS & SUPPORT TICKETS */}
+        {activeTab === 'emails' && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="rounded-3xl border border-[#E5E7EB] bg-white p-6 space-y-4">
+              <div className="flex items-center gap-2 font-display text-base font-extrabold text-[#111318]">
+                <Mail className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
+                Dispatched Confirmation Emails
+              </div>
+              {emailLogs.length === 0 ? (
+                <p className="text-xs text-[#6B7280]">No confirmation emails sent yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {emailLogs.map((log) => (
                     <div
-                      key={t.id}
-                      className="rounded-xl bg-white border border-slate-200 p-4 flex items-center justify-between gap-4"
+                      key={log.id}
+                      className="rounded-2xl border border-[#E5E7EB] bg-[#F8F8F9] p-4 space-y-1.5 text-xs"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <img
-                          src={t.imageUrl}
-                          alt={t.name}
-                          referrerPolicy="no-referrer"
-                          className="h-11 w-11 rounded-full object-cover shrink-0"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-[#0B1020] truncate">{t.name}</p>
-                          <p className="text-xs text-[#64748B] truncate">{t.headline}</p>
-                        </div>
+                      <div className="flex items-center justify-between font-bold">
+                        <span className="text-[#111318]">{log.toEmail}</span>
+                        <span className="font-mono text-[#2563EB]">{log.registrationCode}</span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => setEditingTrainer(t)}
-                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-[#0B1020] hover:bg-slate-50 shrink-0 cursor-pointer"
-                      >
-                        Edit
-                      </button>
+                      <div className="font-semibold text-[#374151]">{log.subject}</div>
+                      <div className="text-[#6B7280] flex items-center gap-2">
+                        <Calendar className="h-3 w-3" aria-hidden="true" />
+                        {log.sessionDay} · {log.sessionDateLabel} · {log.sessionTimeLabel}
+                      </div>
                     </div>
                   ))}
                 </div>
-              </div>
-
-              {editingTrainer && (
-                <form
-                  onSubmit={handleSaveTrainer}
-                  className="rounded-xl bg-white border border-[#0066FF] p-6 space-y-4 max-w-2xl"
-                >
-                  <h3 className="text-base font-bold text-[#0B1020]">
-                    Editing Trainer: {editingTrainer.name}
-                  </h3>
-                  <div className="space-y-3">
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">Headline</label>
-                      <input
-                        type="text"
-                        value={editingTrainer.headline}
-                        onChange={(e) =>
-                          setEditingTrainer({ ...editingTrainer, headline: e.target.value })
-                        }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">Key Achievement</label>
-                      <textarea
-                        rows={2}
-                        value={editingTrainer.keyAchievement}
-                        onChange={(e) =>
-                          setEditingTrainer({ ...editingTrainer, keyAchievement: e.target.value })
-                        }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">LinkedIn URL</label>
-                      <input
-                        type="url"
-                        value={editingTrainer.linkedinUrl}
-                        onChange={(e) =>
-                          setEditingTrainer({ ...editingTrainer, linkedinUrl: e.target.value })
-                        }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono"
-                      />
-                    </div>
-                  </div>
-                  <div className="flex gap-3">
-                    <button
-                      type="submit"
-                      disabled={savingAction}
-                      className="rounded-lg bg-[#0066FF] text-white text-xs font-semibold px-4 py-2.5 cursor-pointer"
-                    >
-                      Save Trainer
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingTrainer(null)}
-                      className="rounded-lg border border-slate-300 text-xs font-semibold px-4 py-2.5 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              )}
-
-              <div className="space-y-3">
-                <h2 className="text-lg font-bold text-[#0B1020]">Manage Bonus Resources (5)</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {dashboard.bonuses.map((b) => (
-                    <div
-                      key={b.id}
-                      className="rounded-xl bg-white border border-slate-200 p-4 flex items-center justify-between gap-4"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-mono text-[11px] font-semibold text-[#0066FF]">
-                          {b.code}
-                        </p>
-                        <p className="text-sm font-bold text-[#0B1020] truncate">{b.title}</p>
-                        <p className="text-xs text-[#64748B] truncate">{b.formatLabel}</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setEditingBonus(b)}
-                        className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-[#0B1020] hover:bg-slate-50 shrink-0 cursor-pointer"
-                      >
-                        Edit
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {editingBonus && (
-                <form
-                  onSubmit={handleSaveBonus}
-                  className="rounded-xl bg-white border border-[#0066FF] p-6 space-y-4 max-w-2xl"
-                >
-                  <h3 className="text-base font-bold text-[#0B1020]">
-                    Editing Bonus: {editingBonus.code}
-                  </h3>
-                  <div className="space-y-3">
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">Title</label>
-                      <input
-                        type="text"
-                        value={editingBonus.title}
-                        onChange={(e) =>
-                          setEditingBonus({ ...editingBonus, title: e.target.value })
-                        }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold mb-1">Description</label>
-                      <textarea
-                        rows={3}
-                        value={editingBonus.description}
-                        onChange={(e) =>
-                          setEditingBonus({ ...editingBonus, description: e.target.value })
-                        }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                      />
-                    </div>
-                  </div>
-                  <div className="flex gap-3">
-                    <button
-                      type="submit"
-                      disabled={savingAction}
-                      className="rounded-lg bg-[#0066FF] text-white text-xs font-semibold px-4 py-2.5 cursor-pointer"
-                    >
-                      Save Resource
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingBonus(null)}
-                      className="rounded-lg border border-slate-300 text-xs font-semibold px-4 py-2.5 cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
               )}
             </div>
-          )}
 
-          {/* TAB 5: WEBINAR ACCESS & COMMUNICATION AUTOMATION */}
-          {activeTab === 'access' && accessDraft && (
-            <form
-              onSubmit={handleSaveAccess}
-              className="rounded-xl bg-white border border-slate-200 p-6 sm:p-7 space-y-5 max-w-3xl"
-            >
-              <div>
-                <h2 className="text-lg font-bold text-[#0B1020]">
-                  Webinar Access Delivery &amp; Post-Payment Automation
-                </h2>
-                <p className="text-xs text-[#64748B]">
-                  These links and automated confirmation workflows are released strictly after
-                  server-side Razorpay signature verification succeeds.
-                </p>
+            <div className="rounded-3xl border border-[#E5E7EB] bg-white p-6 space-y-4">
+              <div className="font-display text-base font-extrabold text-[#111318]">
+                Student LMS Support Questions ({supportTickets.length})
               </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label htmlFor="acc-live" className="block text-xs font-semibold text-[#151A2D] mb-1">
-                    Live Webinar Meeting Link
-                  </label>
-                  <input
-                    id="acc-live"
-                    type="url"
-                    value={accessDraft.liveJoinUrl}
-                    onChange={(e) =>
-                      setAccessDraft({ ...accessDraft, liveJoinUrl: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-mono"
-                  />
+              {supportTickets.length === 0 ? (
+                <p className="text-xs text-[#6B7280]">No student questions submitted yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {supportTickets.map((t) => (
+                    <div
+                      key={t.id}
+                      className="rounded-2xl border border-[#E5E7EB] bg-[#F8F8F9] p-4 space-y-1 text-xs"
+                    >
+                      <div className="flex items-center justify-between font-bold">
+                        <span>{t.studentName}</span>
+                        <span className="text-[#2563EB] uppercase">{t.status}</span>
+                      </div>
+                      <div className="text-[#6B7280]">{t.studentEmail}</div>
+                      <div className="font-semibold text-[#111318] pt-1">{t.topic}</div>
+                      <p className="text-[#374151]">{t.message}</p>
+                    </div>
+                  ))}
                 </div>
-                <div>
-                  <label htmlFor="acc-wa" className="block text-xs font-semibold text-[#151A2D] mb-1">
-                    WhatsApp Cohort Updates Link
-                  </label>
-                  <input
-                    id="acc-wa"
-                    type="url"
-                    value={accessDraft.whatsappCommunityUrl}
-                    onChange={(e) =>
-                      setAccessDraft({ ...accessDraft, whatsappCommunityUrl: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-mono"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="acc-res" className="block text-xs font-semibold text-[#151A2D] mb-1">
-                    Bonus Resource Vault URL
-                  </label>
-                  <input
-                    id="acc-res"
-                    type="url"
-                    value={accessDraft.resourceVaultUrl}
-                    onChange={(e) =>
-                      setAccessDraft({ ...accessDraft, resourceVaultUrl: e.target.value })
-                    }
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm font-mono"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                  <label className="flex items-center gap-3 rounded-lg border border-slate-200 p-3.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={accessDraft.emailAutomationEnabled}
-                      onChange={(e) =>
-                        setAccessDraft({
-                          ...accessDraft,
-                          emailAutomationEnabled: e.target.checked,
-                        })
-                      }
-                      className="h-4 w-4 accent-[#0066FF]"
-                    />
-                    <span className="text-xs font-semibold text-[#151A2D]">
-                      Email Confirmation &amp; Receipt Dispatch
-                    </span>
-                  </label>
-
-                  <label className="flex items-center gap-3 rounded-lg border border-slate-200 p-3.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={accessDraft.whatsappAutomationEnabled}
-                      onChange={(e) =>
-                        setAccessDraft({
-                          ...accessDraft,
-                          whatsappAutomationEnabled: e.target.checked,
-                        })
-                      }
-                      className="h-4 w-4 accent-[#0066FF]"
-                    />
-                    <span className="text-xs font-semibold text-[#151A2D]">
-                      WhatsApp Confirmation &amp; Reminders
-                    </span>
-                  </label>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={savingAction}
-                className="rounded-lg bg-[#0066FF] hover:bg-[#0052CC] text-white font-semibold text-sm px-6 py-3 cursor-pointer disabled:opacity-60"
-              >
-                {savingAction ? 'Saving...' : 'Save Access & Automation Settings'}
-              </button>
-            </form>
-          )}
-        </main>
-      </div>
+              )}
+            </div>
+          </div>
+        )}
+      </main>
     </div>
   );
 }

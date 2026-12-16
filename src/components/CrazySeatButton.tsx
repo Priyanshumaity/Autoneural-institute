@@ -1,92 +1,77 @@
-import { ArrowRight, Zap } from 'lucide-react';
-import { motion } from 'motion/react';
+'use client';
+
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 
 interface CrazySeatButtonProps {
+  href?: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  priceInr?: number;
   label?: string;
-  offerPriceInr?: number;
-  originalPriceInr?: number;
-  onClick: () => void;
-  variant?: 'volt' | 'electric' | 'dark-volt';
-  size?: 'md' | 'lg' | 'xl';
+  sublabel?: string;
+  size?: 'sm' | 'md' | 'lg';
   fullWidth?: boolean;
-  showPriceStrike?: boolean;
-  className?: string;
+  variant?: 'blue' | 'crimson' | 'obsidian';
 }
 
 export function CrazySeatButton({
-  label,
-  offerPriceInr = 9,
-  originalPriceInr,
+  href,
   onClick,
-  variant = 'volt',
+  disabled = false,
+  priceInr = 9,
+  label,
+  sublabel,
   size = 'lg',
   fullWidth = false,
-  showPriceStrike = false,
-  className = '',
+  variant = 'blue',
 }: CrazySeatButtonProps) {
-  const displayLabel = label ?? `Secure My Seat for ₹${offerPriceInr}`;
+  const displayLabel = label || `Secure My Seat for ₹${priceInr}`;
 
-  const sizeClasses = {
-    md: 'px-5 py-2.5 text-sm gap-2',
-    lg: 'px-7 py-4 text-base gap-2.5',
-    xl: 'px-8 py-4.5 text-base sm:text-lg gap-3',
-  }[size];
+  const sizeClass =
+    size === 'sm'
+      ? 'px-4 py-2.5 text-sm rounded-lg'
+      : size === 'md'
+        ? 'px-6 py-3.5 text-sm sm:text-base rounded-xl'
+        : 'px-7 py-4 text-base sm:text-[17px] rounded-xl';
 
-  const variantStyles = {
-    volt: {
-      base: 'bg-[#C8FF2E] text-[#11131A] border-2 border-[#11131A] shadow-[4px_4px_0px_#11131A] hover:shadow-[6px_6px_0px_#0057FF] hover:bg-[#D5FF57]',
-      shimmer: 'from-transparent via-white/75 to-transparent',
-      iconBg: 'bg-[#11131A] text-[#C8FF2E]',
-      strike: 'text-[#11131A]/55',
-    },
-    electric: {
-      base: 'bg-[#0057FF] text-white border-2 border-[#11131A] shadow-[4px_4px_0px_#11131A] hover:shadow-[6px_6px_0px_#FF4D2A] hover:bg-[#0046D5]',
-      shimmer: 'from-transparent via-white/35 to-transparent',
-      iconBg: 'bg-[#C8FF2E] text-[#11131A]',
-      strike: 'text-white/65',
-    },
-    'dark-volt': {
-      base: 'bg-[#C8FF2E] text-[#11131A] border-2 border-white shadow-[5px_5px_0px_#FF4D2A] hover:shadow-[7px_7px_0px_#0057FF] hover:bg-[#D8FF62]',
-      shimmer: 'from-transparent via-white/80 to-transparent',
-      iconBg: 'bg-[#11131A] text-[#C8FF2E]',
-      strike: 'text-[#11131A]/55',
-    },
-  }[variant];
+  const colorClass =
+    variant === 'obsidian'
+      ? 'bg-gradient-to-r from-[#0F2A6B] to-[#070B14] text-white hover:from-[#1D4ED8] hover:to-[#0B1120] border border-white/15 shadow-sm'
+      : 'bg-gradient-to-r from-[#2563EB] via-[#1D4ED8] to-[#1E3A8A] text-white hover:from-[#3B82F6] hover:to-[#1D4ED8] border border-[#60A5FA]/35 shadow-[0_14px_34px_-8px_rgba(37,99,235,0.65)]';
 
-  return (
-    <motion.button
-      type="button"
-      onClick={onClick}
-      whileHover={{ y: -2, scale: 1.015 }}
-      whileTap={{ y: 2, scale: 0.985 }}
-      transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-      className={`group relative overflow-hidden inline-flex items-center justify-center rounded-xl font-extrabold tracking-tight transition-shadow duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0057FF] ${
-        fullWidth ? 'w-full' : ''
-      } ${sizeClasses} ${variantStyles.base} ${className}`}
-    >
-      {/* Diagonal light shimmer sweep */}
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r ${variantStyles.shimmer} animate-cta-shimmer`}
-      />
+  const baseClass = `group inline-flex items-center justify-center gap-2.5 font-display font-extrabold tracking-tight transition-all duration-150 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed ${
+    disabled ? '' : 'animate-cta-shake'
+  } ${sizeClass} ${colorClass} ${fullWidth ? 'w-full' : ''}`;
 
-      <Zap className="relative h-4 w-4 shrink-0 fill-current" aria-hidden="true" />
-
-      <span className="relative inline-flex items-baseline gap-2">
+  const content = (
+    <>
+      <span className="flex flex-col items-start text-left leading-tight">
         <span>{displayLabel}</span>
-        {showPriceStrike && originalPriceInr && (
-          <span className={`font-mono text-xs line-through tabular-nums ${variantStyles.strike}`}>
-            ₹{originalPriceInr.toLocaleString('en-IN')}
+        {sublabel && (
+          <span className="text-[11px] font-sans font-semibold text-blue-100/90 mt-0.5">
+            {sublabel}
           </span>
         )}
       </span>
-
-      <span
+      <ArrowRight
+        className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5"
         aria-hidden="true"
-        className={`relative ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded-lg transition-transform duration-150 group-hover:translate-x-1 ${variantStyles.iconBg}`}
-      >
-        <ArrowRight className="h-3.5 w-3.5 stroke-[2.6]" />
-      </span>
-    </motion.button>
+      />
+    </>
+  );
+
+  if (href && !disabled) {
+    return (
+      <Link href={href} className={baseClass}>
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} className={baseClass}>
+      {content}
+    </button>
   );
 }

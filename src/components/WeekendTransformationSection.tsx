@@ -1,204 +1,165 @@
-import { ArrowRight, Check, X as XIcon } from 'lucide-react';
-import { motion } from 'motion/react';
-import { CrazySeatButton } from './CrazySeatButton';
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+import { ArrowRight, CheckCircle2, Cpu, Sparkles, XCircle } from 'lucide-react';
+import { COURSE_OVERVIEW_HUMAN_IMAGE_URL } from '@/data/webinarData';
+import type { WebinarConfig } from '@/types/webinar';
 
 interface WeekendTransformationSectionProps {
-  offerPriceInr: number;
-  originalPriceInr: number;
-  onRegisterClick: (source: string) => void;
+  config: WebinarConfig;
 }
 
-const BEFORE_AFTER_ROWS = [
-  {
-    before: 'Typing random prompts & getting generic replies',
-    after: 'Using structured prompt frameworks that deliver work-ready output',
-  },
-  {
-    before: 'Doing repetitive emails, sheets & follow-ups manually',
-    after: 'Running your own practical AI Agent on autopilot',
-  },
-  {
-    before: 'Confused by 100+ new AI tools launching every week',
-    after: 'Following one clean, industry-tested AI toolkit & roadmap',
-  },
-  {
-    before: 'Watching short reels with zero real projects to show',
-    after: 'Walking away with templates, workflows & an AutoNeural Certificate',
-  },
+const BEFORE_POINTS = [
+  'Typing basic one-line prompts into ChatGPT and getting generic answers',
+  'Spending hours manually sorting leads, emails, presentations, and spreadsheets',
+  'Unsure how n8n workflows, APIs, CRM lead pipelines, and AI websites fit together',
+  'No tested portfolio prototype or human-in-the-loop automation system to show employers or clients',
 ];
 
-const FOUR_OUTCOMES = [
-  {
-    step: '01',
-    title: 'Your First Working AI Agent',
-    line: 'Build a real multi-step agent from scratch — zero coding needed.',
-    accentBg: 'bg-[#0057FF]',
-    accentText: 'text-white',
-    border: 'border-[#0057FF]/25',
-  },
-  {
-    step: '02',
-    title: 'Pro Prompting Playbook',
-    line: 'Master ChatGPT & Gemini for research, docs, code, and analysis.',
-    accentBg: 'bg-[#C8FF2E]',
-    accentText: 'text-[#11131A]',
-    border: 'border-[#11131A]/20',
-  },
-  {
-    step: '03',
-    title: 'AI Business Workflows',
-    line: 'Automate emails, lead follow-ups, sheets & daily ops with AI.',
-    accentBg: 'bg-[#FF4D2A]',
-    accentText: 'text-white',
-    border: 'border-[#FF4D2A]/25',
-  },
-  {
-    step: '04',
-    title: 'Career-Ready Proof',
-    line: 'Templates, 25 automation ideas & AutoNeural Completion Certificate.',
-    accentBg: 'bg-[#6D28D9]',
-    accentText: 'text-white',
-    border: 'border-[#6D28D9]/25',
-  },
+const AFTER_POINTS = [
+  'Understand the full 8-week (24-class, 48-hour) roadmap from prompting to AI web apps & CRM',
+  'Watch a live n8n workflow, structured extraction, and supervised AI Agent demo step-by-step',
+  'Access reusable prompt templates, 25 automation blueprints, and ₹10,000 free practical perks',
+  'Unlock your Student LMS Portal, certificate eligibility & merit consideration for AutoNeural client projects',
 ];
 
-export function WeekendTransformationSection({
-  offerPriceInr,
-  originalPriceInr,
-  onRegisterClick,
-}: WeekendTransformationSectionProps) {
+export function WeekendTransformationSection({ config }: WeekendTransformationSectionProps) {
+  const [imgError, setImgError] = useState(false);
+
   return (
-    <section
-      id="transformation"
-      className="py-16 sm:py-20 lg:py-24 bg-[#FAF8F3] border-b border-[#E5DEC9]"
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Super Clear, Punchy Heading */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="max-w-3xl space-y-3"
-        >
-          <p className="text-xs sm:text-sm font-bold text-[#6D28D9] tracking-wide">
-            Simple. Practical. Zero Fluff.
-          </p>
-          <h2 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-[#11131A] tracking-tight leading-[1.1]">
-            One Weekend That Turns{' '}
-            <span className="inline-block bg-[#FF4D2A] text-white px-2.5 py-0.5 rounded-lg">
-              AI Curiosity
-            </span>{' '}
-            Into{' '}
-            <span className="inline-block bg-[#C8FF2E] text-[#11131A] px-2.5 py-0.5 rounded-lg">
-              Real-World Skill.
-            </span>
-          </h2>
-          <p className="text-base text-[#525666]">
-            No heavy jargon. Here is exactly what changes for you in just one live weekend session.
-          </p>
-        </motion.div>
-
-        {/* Crisp Side-by-Side Before vs After Visual */}
-        <div className="mt-10 grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* Before */}
-          <motion.div
-            initial={{ opacity: 0, x: -12 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="rounded-2xl bg-[#F3EFE6] border border-[#E5DEC9] p-6 sm:p-7 space-y-4"
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-[#E5DEC9]">
-              <h3 className="text-lg font-extrabold text-[#525666]">Where Most People Stay Stuck</h3>
-              <span className="font-mono text-xs font-bold text-[#FF4D2A]">BEFORE</span>
-            </div>
-            <ul className="space-y-3.5">
-              {BEFORE_AFTER_ROWS.map((row) => (
-                <li key={row.before} className="flex items-start gap-3 text-sm sm:text-[15px] text-[#525666]">
-                  <span className="mt-0.5 inline-flex h-5 w-5 items-center justify-center rounded-md bg-[#FF4D2A]/12 text-[#FF4D2A] shrink-0">
-                    <XIcon className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
-                  </span>
-                  <span>{row.before}</span>
-                </li>
-              ))}
-            </ul>
-          </motion.div>
-
-          {/* After */}
-          <motion.div
-            initial={{ opacity: 0, x: 12 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="rounded-2xl bg-[#11131A] text-white border-2 border-[#11131A] p-6 sm:p-7 space-y-4 shadow-[6px_6px_0px_#C8FF2E]"
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-white/15">
-              <h3 className="text-lg font-extrabold text-white">After Your AutoNeural Weekend</h3>
-              <span className="font-mono text-xs font-bold text-[#C8FF2E]">AFTER</span>
-            </div>
-            <ul className="space-y-3.5">
-              {BEFORE_AFTER_ROWS.map((row) => (
-                <li key={row.after} className="flex items-start gap-3 text-sm sm:text-[15px] text-slate-100 font-medium">
-                  <span className="mt-0.5 inline-flex h-5 w-5 items-center justify-center rounded-md bg-[#C8FF2E] text-[#11131A] shrink-0">
-                    <Check className="h-3.5 w-3.5 stroke-[3]" aria-hidden="true" />
-                  </span>
-                  <span>{row.after}</span>
-                </li>
-              ))}
-            </ul>
-          </motion.div>
-        </div>
-
-        {/* 4 Bite-Sized Colorful Outcome Cards */}
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {FOUR_OUTCOMES.map((item, idx) => (
-            <motion.div
-              key={item.step}
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.3, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
-              whileHover={{ y: -4 }}
-              className={`rounded-2xl bg-white border ${item.border} p-5 flex flex-col justify-between gap-4`}
-            >
-              <div className="flex items-center justify-between">
-                <span
-                  className={`inline-flex h-8 w-8 items-center justify-center rounded-lg font-mono text-xs font-extrabold ${item.accentBg} ${item.accentText}`}
-                >
-                  {item.step}
-                </span>
-                <ArrowRight className="h-4 w-4 text-[#525666]/40" aria-hidden="true" />
-              </div>
-              <div className="space-y-1.5">
-                <h3 className="text-lg font-extrabold text-[#11131A] leading-snug">
-                  {item.title}
-                </h3>
-                <p className="text-sm text-[#525666] leading-snug">{item.line}</p>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* High-Energy Conversion Strip */}
-        <div className="mt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5 rounded-2xl bg-white border-2 border-[#11131A] p-6 sm:p-7">
-          <div>
-            <p className="text-xs font-bold text-[#0057FF]">
-              Choose Saturday OR Sunday · 3:00 PM IST (1-Day Pass)
+    <section className="bg-white py-16 sm:py-20 border-b border-[#E5E7EB]">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-10">
+        {/* Top Row: Overview Narrative + Animated Human Picture */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="lg:col-span-7 space-y-4">
+            <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#2563EB]">
+              Launch Webinar · Flagship 8-Week Course Overview
             </p>
-            <h3 className="mt-1 text-xl sm:text-2xl font-extrabold text-[#11131A]">
-              Ready to Build Your First AI Agent This Weekend?
-            </h3>
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-[#0B1120] leading-[1.08]">
+              Go From Casual Prompting to Practical AI Workflows, Automation &amp; CRM
+            </h2>
+            <p className="text-sm sm:text-base font-medium text-[#475569] leading-relaxed max-w-2xl">
+              Your {config.durationLabel} weekend webinar acts as an interactive launch &amp; live
+              practical preview of AutoNeural&apos;s 8-Week flagship programme — showing you exactly how
+              everyday prompts connect with n8n workflows, CRM lead pipelines, and AI web apps.
+            </p>
+
+            <div className="grid grid-cols-3 gap-3 pt-1 max-w-xl">
+              <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                <div className="font-display text-lg sm:text-xl font-extrabold text-[#0B1120] tabular-nums">
+                  24 Classes
+                </div>
+                <div className="text-[11px] font-bold text-[#475569]">8 Weeks · 48 Hours</div>
+              </div>
+              <div className="rounded-2xl border border-[#DBEAFE] bg-[#EFF6FF] p-3.5">
+                <div className="font-display text-lg sm:text-xl font-extrabold text-[#2563EB] tabular-nums">
+                  8 Capstones
+                </div>
+                <div className="text-[11px] font-bold text-[#0B1120]">Real Role Builds</div>
+              </div>
+              <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                <div className="font-display text-lg sm:text-xl font-extrabold text-[#0B1120]">
+                  Zero Code
+                </div>
+                <div className="text-[11px] font-bold text-[#475569]">Beginner-Friendly</div>
+              </div>
+            </div>
           </div>
-          <CrazySeatButton
-            label={`Secure My Seat for ₹${offerPriceInr}`}
-            offerPriceInr={offerPriceInr}
-            originalPriceInr={originalPriceInr}
-            showPriceStrike
-            onClick={() => onRegisterClick('transformation_section_cta')}
-            variant="volt"
-            size="lg"
-          />
+
+          {/* Animated Human Visual Frame */}
+          <div className="lg:col-span-5">
+            <div className="relative overflow-hidden rounded-[28px] border-2 border-[#2563EB]/30 bg-gradient-to-br from-[#163A8C] via-[#0B1A42] to-[#050811] p-2.5 shadow-[0_24px_60px_-20px_rgba(37,99,235,0.45)]">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[20px] bg-[#0B1120]">
+                {!imgError ? (
+                  <img
+                    src={COURSE_OVERVIEW_HUMAN_IMAGE_URL}
+                    alt="AI builder automating live CRM workflows and digital assets"
+                    referrerPolicy="no-referrer"
+                    onError={() => setImgError(true)}
+                    className="h-full w-full object-cover animate-human-float"
+                  />
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#163A8C] to-[#0B1120] text-white p-6 text-center">
+                    <Cpu className="h-12 w-12 text-[#93C5FD] mb-3" aria-hidden="true" />
+                    <div className="font-display text-lg font-extrabold">
+                      Live Human-in-the-Loop AI Workflows
+                    </div>
+                  </div>
+                )}
+
+                <div
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050811]/90 via-transparent to-transparent"
+                  aria-hidden="true"
+                />
+
+                <div className="absolute bottom-3.5 left-4 right-4 flex items-center justify-between gap-2 text-white">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#2563EB]">
+                      <Sparkles className="h-4 w-4 text-white" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <div className="text-xs font-extrabold leading-tight">
+                        Human-Guided AI Workflows
+                      </div>
+                      <div className="text-[11px] font-semibold text-blue-200/85">
+                        n8n · CRM · AI Agents · Websites
+                      </div>
+                    </div>
+                  </div>
+                  <span className="rounded-lg bg-white/10 backdrop-blur-md border border-white/20 px-2.5 py-1 text-[10px] font-extrabold text-[#93C5FD] shrink-0">
+                    Live Demo
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom Row: Before vs After Comparison */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="rounded-3xl border border-[#E5E7EB] bg-[#F8F8F9] p-6 sm:p-8">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#6B7280] mb-4">
+              Before AutoNeural Masterclass
+            </div>
+            <ul className="space-y-4">
+              {BEFORE_POINTS.map((item) => (
+                <li key={item} className="flex items-start gap-3 text-sm sm:text-base text-[#4B5563]">
+                  <XCircle className="h-5 w-5 text-[#9CA3AF] shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-3xl border-[1.5px] border-[#3B82F6]/40 bg-gradient-to-br from-[#14378A] via-[#0B1A42] to-[#060912] text-white p-6 sm:p-8 flex flex-col justify-between shadow-[0_22px_50px_-24px_rgba(15,42,107,0.5)]">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider text-[#93C5FD] mb-4">
+                After Your {config.durationLabel} Live Session
+              </div>
+              <ul className="space-y-4">
+                {AFTER_POINTS.map((item) => (
+                  <li key={item} className="flex items-start gap-3 text-sm sm:text-base text-white/90">
+                    <CheckCircle2 className="h-5 w-5 text-[#2563EB] shrink-0 mt-0.5" aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="mt-7 pt-5 border-t border-white/12 flex flex-wrap items-center justify-between gap-4">
+              <span className="text-xs sm:text-sm font-semibold text-white/75">
+                Choose {config.saturdayDate} or {config.sundayDate} · {config.scheduleTime}
+              </span>
+              <Link
+                href="/checkout"
+                className="animate-cta-shake inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#1D4ED8] transition-colors"
+              >
+                Reserve Seat · ₹{config.offerPriceInr}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </section>

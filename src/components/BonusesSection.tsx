@@ -1,299 +1,204 @@
-import { Check, Compass, FileSpreadsheet, FolderKanban, MessageSquareText } from 'lucide-react';
-import { motion } from 'motion/react';
-import { BRAND_LOGO_URL } from '../data/webinarData';
-import { CrazySeatButton } from './CrazySeatButton';
-import type { BonusResource } from '../types/webinar';
+'use client';
+
+import Link from 'next/link';
+import {
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  Compass,
+  FileCode2,
+  Gift,
+  LockOpen,
+  MessageSquareCode,
+  Sparkles,
+  Workflow,
+} from 'lucide-react';
+import type { BonusResource, WebinarConfig } from '@/types/webinar';
+import { formatInrNumber } from '@/utils/webinarLogic';
+import { HumanAvatarCluster } from './HumanAvatarCluster';
 
 interface BonusesSectionProps {
   bonuses: BonusResource[];
-  offerPriceInr: number;
-  onRegisterClick: (source: string) => void;
+  config: WebinarConfig;
 }
 
-function CertificateMockup() {
+const PERK_ICONS = [Award, Workflow, Compass, FileCode2, MessageSquareCode];
+
+export function BonusesSection({ bonuses, config }: BonusesSectionProps) {
+  const totalPerksValue = bonuses.length * 2000;
+  const totalCombinedValue = config.originalPriceInr + totalPerksValue;
+
   return (
-    <div className="rounded-2xl border-2 border-[#11131A] bg-white p-5 sm:p-6 shadow-[6px_6px_0px_#C8FF2E]">
-      <div className="rounded-xl border-2 border-[#11131A] p-4 sm:p-5 bg-[#FAF8F3]">
-        <div className="flex items-center justify-between gap-3 border-b border-[#E5DEC9] pb-3">
-          <img
-            src={BRAND_LOGO_URL}
-            alt="AutoNeural Institute of Technology Official Mark"
-            referrerPolicy="no-referrer"
-            className="h-7 w-auto object-contain"
-          />
-          <span className="font-mono text-[10px] font-bold text-[#0057FF] tabular-nums">
-            ID: AN-CERT-2026
-          </span>
-        </div>
-        <div className="py-4 text-center space-y-1.5">
-          <p className="text-[11px] font-bold tracking-widest text-[#FF4D2A]">
-            CERTIFICATE OF COMPLETION
+    <section
+      id="bonuses"
+      className="relative scroll-mt-16 bg-gradient-to-b from-[#0F2A6B] via-[#091533] to-[#050811] text-white py-16 sm:py-24 border-b border-white/10 overflow-hidden"
+    >
+      {/* Subtle Crimson Radial Editorial Glow */}
+      <div
+        className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-80 w-[760px] rounded-full bg-[#2563EB]/16 blur-3xl"
+        aria-hidden="true"
+      />
+
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Dramatic High-Conversion ₹10,000 Free Perks Header */}
+        <div className="text-center max-w-3xl mx-auto mb-12 space-y-4">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#2563EB] px-4 py-1.5 text-xs font-extrabold uppercase tracking-[0.14em] text-white shadow-sm">
+            <Gift className="h-4 w-4" aria-hidden="true" />
+            5 High-Value Practical Perks · Unlocked Free
+          </div>
+
+          <h2 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.08]">
+            Unlock{' '}
+            <span className="text-[#93C5FD] underline decoration-[#2563EB] decoration-4 underline-offset-4">
+              ₹{formatInrNumber(totalPerksValue)} Worth
+            </span>{' '}
+            of AI Perks — <span className="text-white">100% FREE</span>
+          </h2>
+
+          <p className="text-sm sm:text-base font-medium text-white/75 leading-relaxed max-w-2xl mx-auto">
+            Register for your ₹{config.offerPriceInr} weekend seat today and unlock all 5
+            ready-to-use AI playbooks, project templates, career roadmap, guided feedback, and your
+            official certificate inside your Student LMS Portal.
           </p>
-          <p className="text-xl font-extrabold text-[#11131A]">Participant Name</p>
-          <p className="text-xs text-[#525666] max-w-xs mx-auto leading-relaxed">
-            Awarded for completing the live Practical AI, AI Agents &amp; Automation Masterclass at
-            AutoNeural Institute of Technology.
-          </p>
-        </div>
-        <div className="pt-3 border-t border-[#E5DEC9] flex items-center justify-between text-[10px] text-[#525666]">
-          <span>AutoNeural Institute of Technology</span>
-          <span className="font-bold text-[#11131A]">Verified Attendance</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PerkMockupVisual({ bonusId }: { bonusId: string }) {
-  if (bonusId === 'bonus-automation-ideas') {
-    return (
-      <div className="rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-3.5 space-y-2">
-        <div className="flex items-center justify-between text-xs font-bold text-[#11131A]">
-          <span className="inline-flex items-center gap-1.5">
-            <FileSpreadsheet className="h-4 w-4 text-[#0057FF]" aria-hidden="true" />
-            25_AI_Automation_Playbook.xlsx
-          </span>
-          <span className="font-mono text-[11px] text-[#059669]">7 Categories</span>
-        </div>
-        <div className="grid grid-cols-3 gap-1.5 text-[11px] font-semibold text-[#11131A]">
-          {['Lead Capture', 'Sales Follow-Up', 'Ops Routing', 'Support Triage', 'Marketing', 'Productivity'].map((cat) => (
-            <div key={cat} className="rounded-lg bg-white border border-[#E5DEC9] px-2 py-1 truncate">
-              {cat}
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (bonusId === 'bonus-toolkit-roadmap') {
-    return (
-      <div className="rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-3.5 space-y-2">
-        <div className="flex items-center justify-between text-xs font-bold text-[#11131A]">
-          <span className="inline-flex items-center gap-1.5">
-            <Compass className="h-4 w-4 text-[#6D28D9]" aria-hidden="true" />
-            AI_Toolkit_And_Roadmap.pdf
-          </span>
-          <span className="font-mono text-[11px] text-[#6D28D9]">Zero → Applied</span>
-        </div>
-        <div className="flex items-center gap-2 text-[11px] font-bold">
-          <div className="flex-1 rounded-lg bg-white border border-[#E5DEC9] p-2 text-center text-[#11131A]">
-            01. Basics
-          </div>
-          <div className="flex-1 rounded-lg bg-[#0057FF] p-2 text-center text-white">
-            02. Agents
-          </div>
-          <div className="flex-1 rounded-lg bg-[#C8FF2E] p-2 text-center text-[#11131A]">
-            03. Portfolio
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (bonusId === 'bonus-project-templates') {
-    return (
-      <div className="rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-3.5 space-y-2">
-        <div className="flex items-center justify-between text-xs font-bold text-[#11131A]">
-          <span className="inline-flex items-center gap-1.5">
-            <FolderKanban className="h-4 w-4 text-[#FF4D2A]" aria-hidden="true" />
-            Practical_Project_Templates.zip
-          </span>
-          <span className="font-mono text-[11px] text-[#FF4D2A]">Editable</span>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5 text-[11px] font-semibold text-[#11131A]">
-          <div className="rounded-lg bg-white border border-[#E5DEC9] px-2.5 py-1.5">
-            Agent Blueprint
-          </div>
-          <div className="rounded-lg bg-white border border-[#E5DEC9] px-2.5 py-1.5">
-            Automation Sheet
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-3.5 space-y-2">
-      <div className="flex items-center justify-between text-xs font-bold text-[#11131A]">
-        <span className="inline-flex items-center gap-1.5">
-          <MessageSquareText className="h-4 w-4 text-[#059669]" aria-hidden="true" />
-          Cohort Practice Feedback Rubric
-        </span>
-        <span className="font-mono text-[11px] text-[#059669]">Written Review</span>
-      </div>
-      <div className="grid grid-cols-2 gap-1.5 text-[11px] font-semibold text-[#11131A]">
-        <div className="rounded-lg bg-white border border-[#E5DEC9] px-2.5 py-1.5">
-          Prompt &amp; Logic Check
-        </div>
-        <div className="rounded-lg bg-white border border-[#E5DEC9] px-2.5 py-1.5">
-          Reliability Notes
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const PERK_COLORS = [
-  'bg-[#0057FF] text-white',
-  'bg-[#6D28D9] text-white',
-  'bg-[#FF4D2A] text-white',
-  'bg-[#059669] text-white',
-];
-
-export function BonusesSection({
-  bonuses,
-  offerPriceInr,
-  onRegisterClick,
-}: BonusesSectionProps) {
-  const certificateBonus = bonuses.find((b) => b.id === 'bonus-certificate') ?? bonuses[0];
-  const resourceBonuses = bonuses.filter((b) => b.id !== certificateBonus?.id);
-
-  return (
-    <section id="bonuses" className="py-16 sm:py-20 lg:py-24 bg-[#F3EFE6] border-b border-[#E5DEC9]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Crisp Header + Prominent ₹10,000 FREE Perks Value Highlight */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-3xl space-y-2.5">
-            <p className="text-xs sm:text-sm font-bold text-[#FF4D2A] tracking-wide">
-              Free Perks Worth ₹10,000 — Included With Your ₹{offerPriceInr} Seat
-            </p>
-            <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-[#11131A] tracking-tight leading-[1.1]">
-              5 Practical Perks Worth{' '}
-              <span className="inline-block bg-[#C8FF2E] text-[#11131A] px-2.5 py-0.5 rounded-lg border-2 border-[#11131A] shadow-[3px_3px_0px_#11131A]">
-                ₹10,000 — FREE!
-              </span>
-            </h2>
-            <p className="text-sm sm:text-base text-[#525666]">
-              Zero hidden add-ons. Every verified ₹{offerPriceInr} participant unlocks all 5 practical resources worth ₹10,000 at ₹0 extra.
-            </p>
-          </div>
-
-          {/* High-Contrast ₹10,000 -> FREE Value Anchor Card */}
-          <div
-            data-testid="perks-value-highlight"
-            className="rounded-2xl bg-[#11131A] text-white border-2 border-[#11131A] shadow-[5px_5px_0px_#C8FF2E] px-5 py-4 shrink-0"
-          >
-            <p className="text-[11px] font-bold text-slate-300 tracking-wide">
-              Total Included Perks Value
-            </p>
-            <div className="mt-1 flex items-baseline gap-3">
-              <span className="font-mono text-2xl sm:text-3xl font-extrabold text-slate-400 line-through decoration-[#FF4D2A] decoration-[3px] tabular-nums">
-                ₹10,000
-              </span>
-              <span className="rounded-lg bg-[#C8FF2E] text-[#11131A] px-2.5 py-0.5 font-mono text-base sm:text-lg font-black">
-                ₹0 FREE
-              </span>
-            </div>
-            <p className="mt-1 text-[11px] font-semibold text-[#C8FF2E]">
-              Included free with your ₹{offerPriceInr} booking
-            </p>
-          </div>
         </div>
 
-        {/* Perk 01 — Certificate Showcase */}
-        {certificateBonus && (
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-10 rounded-3xl border border-[#E5DEC9] bg-white p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
-          >
-            <div className="lg:col-span-6 space-y-4">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
-                <span className="rounded-lg bg-[#11131A] text-[#C8FF2E] px-2.5 py-1 font-mono">
-                  {certificateBonus.code}
-                </span>
-                <span className="text-[#059669]">{certificateBonus.includedLabel}</span>
-              </div>
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-[#11131A] tracking-tight">
-                {certificateBonus.subtitle}
-              </h3>
-              <p className="text-sm sm:text-base text-[#525666] leading-snug">
-                {certificateBonus.description}
-              </p>
-              <ul className="space-y-2">
-                {certificateBonus.deliverables.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5 text-sm font-semibold text-[#11131A]">
-                    <Check className="h-4 w-4 text-[#0057FF] shrink-0 mt-0.5 stroke-[2.8]" aria-hidden="true" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-              {certificateBonus.footnote && (
-                <p className="text-xs text-[#525666]">{certificateBonus.footnote}</p>
-              )}
-            </div>
-            <div className="lg:col-span-6">
-              <CertificateMockup />
-            </div>
-          </motion.div>
-        )}
-
-        {/* Perks 02–05 Grid */}
-        <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
-          {resourceBonuses.map((bonus, idx) => (
-            <motion.article
-              key={bonus.id}
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.3, delay: idx * 0.05, ease: [0.16, 1, 0.3, 1] }}
-              whileHover={{ y: -3 }}
-              className="rounded-2xl border border-[#E5DEC9] bg-white p-6 flex flex-col justify-between gap-4"
-            >
-              <div className="space-y-3.5">
-                <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
-                  <span
-                    className={`rounded-lg px-2.5 py-1 font-mono ${
-                      PERK_COLORS[idx % PERK_COLORS.length]
-                    }`}
-                  >
-                    {bonus.code}
-                  </span>
-                  <span className="text-[#059669]">Included Free</span>
-                </div>
-
+        {/* High-Contrast 5-Card Perks Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {bonuses.map((bonus, idx) => {
+            const Icon = PERK_ICONS[idx % PERK_ICONS.length];
+            const isFeaturedWide = bonuses.length === 5 && idx === 4;
+            return (
+              <article
+                key={bonus.id}
+                className={`group flex flex-col justify-between rounded-[24px] border border-white/12 bg-white text-[#111318] p-6 shadow-[0_20px_50px_-24px_rgba(0,0,0,0.65)] hover:border-[#2563EB] transition-all ${
+                  isFeaturedWide ? 'md:col-span-2 lg:col-span-2' : ''
+                }`}
+              >
                 <div>
-                  <h3 className="text-xl font-extrabold text-[#11131A] tracking-tight">
+                  {/* Top Bar: Icon + Code + Strike-Through Value Badge */}
+                  <div className="flex items-start justify-between gap-3 mb-4">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#111318] text-white shadow-xs group-hover:bg-[#2563EB] transition-colors">
+                        <Icon className="h-5 w-5 text-[#93C5FD] group-hover:text-white transition-colors" aria-hidden="true" />
+                      </div>
+                      <div>
+                        <span className="font-mono text-[11px] font-extrabold uppercase tracking-wider text-[#2563EB]">
+                          {bonus.code}
+                        </span>
+                        <div className="text-[11px] font-bold text-[#6B7280]">
+                          {bonus.formatLabel}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-end shrink-0">
+                      <span className="text-xs font-bold text-[#9CA3AF] line-through tabular-nums">
+                        ₹2,000
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-md bg-[#EFF6FF] border border-[#BFDBFE] px-2 py-0.5 text-[11px] font-extrabold text-[#2563EB]">
+                        <LockOpen className="h-3 w-3" aria-hidden="true" />
+                        FREE
+                      </span>
+                    </div>
+                  </div>
+
+                  <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#111318] leading-snug">
                     {bonus.title}
                   </h3>
-                  <p className="mt-1 text-sm text-[#525666] leading-snug">{bonus.description}</p>
+                  <p className="mt-2 text-sm font-medium text-[#4B5563] leading-relaxed">
+                    {bonus.description}
+                  </p>
+
+                  <ul
+                    className={`mt-4 gap-2 ${
+                      isFeaturedWide
+                        ? 'grid grid-cols-1 sm:grid-cols-2'
+                        : 'space-y-2'
+                    }`}
+                  >
+                    {bonus.deliverables.map((d) => (
+                      <li
+                        key={d}
+                        className="flex items-start gap-2 rounded-xl bg-[#F8F8F9] border border-[#E5E7EB] px-3 py-2 text-xs font-bold text-[#111318]"
+                      >
+                        <CheckCircle2
+                          className="h-4 w-4 text-[#2563EB] shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <span>{d}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
-                <PerkMockupVisual bonusId={bonus.id} />
-
                 {bonus.footnote && (
-                  <p className="text-[11px] text-[#525666] leading-snug">{bonus.footnote}</p>
+                  <p className="mt-4 pt-3 border-t border-[#F3F4F6] text-[11px] font-medium text-[#6B7280]">
+                    {bonus.footnote}
+                  </p>
                 )}
-              </div>
-
-              <div className="pt-3 border-t border-[#F3EFE6] flex items-center justify-between text-xs font-semibold text-[#525666]">
-                <span>{bonus.formatLabel}</span>
-                <span className="font-extrabold text-[#0057FF]">₹0 Extra</span>
-              </div>
-            </motion.article>
-          ))}
+              </article>
+            );
+          })}
         </div>
 
-        {/* High-Energy Gen-Z Conversion Banner */}
-        <div className="mt-10 rounded-3xl bg-[#11131A] text-white border-2 border-[#11131A] p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 shadow-[6px_6px_0px_#0057FF]">
-          <div className="space-y-1">
-            <p className="text-xs font-bold text-[#C8FF2E]">
-              Live 1-Day Training + ₹10,000 Worth of Free Perks
-            </p>
-            <h3 className="text-xl sm:text-2xl font-extrabold text-white">
-              Unlock Live Class + ₹10,000 Free Perks for Just ₹{offerPriceInr}.
-            </h3>
+        {/* Be10x / GrowthSchool High-Impact Total Value Stack Checkout Card */}
+        <div className="mt-10 rounded-[28px] border-[1.5px] border-[#60A5FA]/50 bg-gradient-to-r from-[#173B8F] via-[#0B1A40] to-[#060A14] p-6 sm:p-8 lg:p-10 shadow-[0_24px_64px_-24px_rgba(37,99,235,0.45)]">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#93C5FD]">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                Complete Weekend Value Stack
+              </div>
+              <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+                Everything Worth ₹{formatInrNumber(totalCombinedValue)} — Yours Today for{' '}
+                <span className="text-[#93C5FD]">
+                  ₹{config.offerPriceInr} {config.gstLabel}
+                </span>
+              </h3>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div className="rounded-xl bg-white/[0.05] border border-white/10 p-3.5">
+                  <div className="text-[11px] font-bold text-white/65">Live 1-Day Cohort</div>
+                  <div className="mt-1 font-display text-lg font-extrabold text-white line-through decoration-[#2563EB] tabular-nums">
+                    ₹{formatInrNumber(config.originalPriceInr)}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-white/[0.05] border border-white/10 p-3.5">
+                  <div className="text-[11px] font-bold text-white/65">5 Practical AI Perks</div>
+                  <div className="mt-1 font-display text-lg font-extrabold text-white line-through decoration-[#2563EB] tabular-nums">
+                    ₹{formatInrNumber(totalPerksValue)}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-[#2563EB]/20 border border-[#2563EB] p-3.5">
+                  <div className="text-[11px] font-extrabold text-[#93C5FD]">You Pay Today</div>
+                  <div className="mt-1 font-display text-2xl font-extrabold text-white tabular-nums">
+                    ₹{config.offerPriceInr}{' '}
+                    <span className="text-xs font-bold text-[#93C5FD]">{config.gstLabel}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 flex flex-col items-stretch sm:items-end justify-center gap-3.5">
+              <HumanAvatarCluster
+                variant="mixed"
+                size="sm"
+                dark
+                label="Templates & Reviews Built by AIT Mentors"
+                sublabel="Instant LMS access after ₹9 seat booking"
+              />
+              <Link
+                href="/checkout"
+                className="animate-cta-shake inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-2xl bg-[#2563EB] px-7 py-4 text-base font-extrabold text-white hover:bg-[#1D4ED8] transition-colors shadow-[0_14px_34px_-10px_rgba(37,99,235,0.65)]"
+              >
+                Unlock All 5 Perks + Seat · ₹{config.offerPriceInr}
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </Link>
+              <p className="text-xs font-semibold text-white/70 text-center sm:text-right">
+                Instant Razorpay confirmation email + Student LMS Portal unlock
+              </p>
+            </div>
           </div>
-          <CrazySeatButton
-            label={`Claim My ₹${offerPriceInr} Seat & ₹10,000 Perks`}
-            offerPriceInr={offerPriceInr}
-            onClick={() => onRegisterClick('bonuses_section_cta')}
-            variant="dark-volt"
-            size="lg"
-          />
         </div>
       </div>
     </section>

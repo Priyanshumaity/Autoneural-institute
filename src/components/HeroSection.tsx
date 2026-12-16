@@ -1,426 +1,393 @@
-import { useEffect, useState } from 'react';
+'use client';
+
+import Link from 'next/link';
 import {
-  Briefcase,
+  Award,
   Calendar,
-  Check,
-  ChevronLeft,
-  ChevronRight,
   Clock,
-  ExternalLink,
+  Cpu,
+  Gift,
   GraduationCap,
-  ShieldCheck,
-  Sparkles,
+  Star,
+  TerminalSquare,
+  Zap,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { HERO_BACKGROUND_IMAGE_URL } from '@/data/webinarData';
+import type { WebinarConfig } from '@/types/webinar';
+import { formatInrNumber } from '@/utils/webinarLogic';
+import { OriginalBrandLogo } from './CompanyLogoMark';
 import { CountdownTimer } from './CountdownTimer';
-import { CollegeCrestSvg, CompanyLogoMark, isCollegeAffiliation } from './CompanyLogoMark';
+import { CourseToolBadge, CourseToolGlyph, type CourseToolKey } from './CourseToolLogo';
 import { CrazySeatButton } from './CrazySeatButton';
-import type { TrainerProfile, WebinarConfig } from '../types/webinar';
+import { HumanAvatarCluster } from './HumanAvatarCluster';
 
 interface HeroSectionProps {
   config: WebinarConfig;
-  trainers: TrainerProfile[];
+  initialNowMs: number;
   serverOffsetMs: number;
-  onRegisterClick: (source: string) => void;
 }
 
-export function HeroSection({
-  config,
-  trainers,
-  serverOffsetMs,
-  onRegisterClick,
-}: HeroSectionProps) {
-  const [activeIdx, setActiveIdx] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+const FLAGSHIP_TOOLS_LOGOS: Array<{ key: CourseToolKey; label: string }> = [
+  { key: 'chatgpt', label: 'ChatGPT' },
+  { key: 'claude', label: 'Claude' },
+  { key: 'gemini', label: 'Gemini' },
+  { key: 'perplexity', label: 'Perplexity' },
+  { key: 'canva', label: 'Canva' },
+  { key: 'runway', label: 'Runway' },
+  { key: 'elevenlabs', label: 'ElevenLabs' },
+  { key: 'sheets', label: 'Sheets & Excel' },
+  { key: 'n8n', label: 'n8n' },
+  { key: 'api', label: 'REST APIs & Webhooks' },
+  { key: 'hubspot', label: 'HubSpot CRM' },
+  { key: 'figma', label: 'Figma' },
+  { key: 'lovable', label: 'Lovable' },
+  { key: 'supabase', label: 'Supabase' },
+  { key: 'vercel', label: 'Vercel' },
+  { key: 'github', label: 'GitHub' },
+];
 
-  const safeTrainers = trainers.length > 0 ? trainers : [];
-  const activeTrainer = safeTrainers[activeIdx % Math.max(safeTrainers.length, 1)];
+const LIVE_STACK_TOOLS: Array<{
+  label: string;
+  sub: string;
+  logos: CourseToolKey[];
+}> = [
+  {
+    label: 'ChatGPT, Claude & Gemini',
+    sub: 'Weeks 1–2 · Prompting & Projects',
+    logos: ['chatgpt', 'claude', 'gemini'],
+  },
+  {
+    label: 'Canva, Runway & Voice',
+    sub: 'Weeks 3–4 · Visual, Video & Audio',
+    logos: ['canva', 'runway', 'elevenlabs'],
+  },
+  {
+    label: 'n8n, APIs & Sheets',
+    sub: 'Week 5 · Automation & Webhooks',
+    logos: ['n8n', 'api', 'sheets'],
+  },
+  {
+    label: 'AI Agents & HubSpot CRM',
+    sub: 'Week 6 · Lead Pipeline Ops',
+    logos: ['hubspot', 'n8n', 'claude'],
+  },
+  {
+    label: 'Figma, Lovable & Deploy',
+    sub: 'Weeks 7–8 · Web Apps & Client Sprint',
+    logos: ['figma', 'lovable', 'supabase'],
+  },
+];
 
-  useEffect(() => {
-    if (safeTrainers.length <= 1 || isPaused) return;
-    const timer = window.setInterval(() => {
-      setActiveIdx((prev) => (prev + 1) % safeTrainers.length);
-    }, 4500);
-    return () => window.clearInterval(timer);
-  }, [safeTrainers.length, isPaused]);
+const HERO_POWER_HIGHLIGHTS = [
+  {
+    title: 'Zero Coding Required',
+    subtitle: 'Beginner-Friendly · Live Step-by-Step',
+    badge: 'OPEN TO ALL',
+    icon: TerminalSquare,
+  },
+  {
+    title: '₹10,000 Perks FREE',
+    subtitle: '5 Playbooks, Templates & Roadmap',
+    badge: 'INCLUDED FREE',
+    icon: Gift,
+  },
+  {
+    title: 'Official Certificate',
+    subtitle: 'Verified Credential + LMS Portal',
+    badge: 'AIT CERTIFIED',
+    icon: Award,
+  },
+];
 
-  const handlePrev = () => {
-    if (safeTrainers.length === 0) return;
-    setActiveIdx((prev) => (prev - 1 + safeTrainers.length) % safeTrainers.length);
-  };
-
-  const handleNext = () => {
-    if (safeTrainers.length === 0) return;
-    setActiveIdx((prev) => (prev + 1) % safeTrainers.length);
-  };
-
-  const quickHighlights = [
-    'Pick Saturday OR Sunday · 3:00 PM IST (1-Day Pass)',
-    'Free Perks Worth ₹10,000 Included at ₹0 Extra',
-    'Build your first AI Agent live — zero coding needed',
-  ];
-
-  const activeColleges = activeTrainer
-    ? activeTrainer.affiliations.filter((aff) => isCollegeAffiliation(aff))
-    : [];
-  const activeCompanies = activeTrainer
-    ? activeTrainer.affiliations.filter((aff) => !isCollegeAffiliation(aff))
-    : [];
+export function HeroSection({ config, initialNowMs, serverOffsetMs }: HeroSectionProps) {
+  const isActive = config.offerStatus === 'active';
 
   return (
-    <section
-      id="home"
-      className="relative bg-[#FAF8F3] text-[#11131A] overflow-hidden border-b border-[#E5DEC9]"
-    >
-      {/* Subtle warm editorial grid pattern */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-[0.38]"
-        style={{
-          backgroundImage:
-            'linear-gradient(to right, #E5DEC9 1px, transparent 1px), linear-gradient(to bottom, #E5DEC9 1px, transparent 1px)',
-          backgroundSize: '56px 56px',
-        }}
-      />
+    <section className="relative bg-[#050A18] border-b border-[#E2E8F0]">
+      {/* Compact Blue-to-Black Launch Strip */}
+      <div className="bg-gradient-to-r from-[#173B8F] via-[#0B193D] to-[#060912] text-white border-b border-white/10">
+        <div className="mx-auto max-w-7xl px-4 py-1.5 sm:px-6 lg:px-8 flex flex-wrap items-center justify-center sm:justify-between gap-2 text-[11px] sm:text-xs font-bold">
+          <div className="flex items-center gap-2">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#60A5FA]" aria-hidden="true" />
+            <span className="uppercase tracking-wider text-white">
+              8-Week Flagship Launch Webinar · Pick {config.saturdayDate} OR {config.sundayDate}
+            </span>
+          </div>
+          <div className="flex items-center gap-3 text-blue-100/90">
+            <span className="tabular-nums">
+              {config.scheduleTime} · {config.durationLabel} Live ({config.meetingPlatform})
+            </span>
+            <span className="hidden md:inline text-[#60A5FA]">|</span>
+            <span className="hidden md:inline text-[#93C5FD] font-extrabold">
+              Real AutoNeural Client Projects + ₹10,000 Perks
+            </span>
+          </div>
+        </div>
+      </div>
 
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
-          {/* LEFT COLUMN (7 cols): High-Impact Headline, Price Hook, Gen-Z Crazy CTA & Live Countdown */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-7 flex flex-col justify-between gap-6"
-          >
-            <div className="space-y-5">
-              {/* Crisp Kicker */}
-              <p className="text-xs sm:text-sm font-bold text-[#0057FF] tracking-wide">
-                AutoNeural Institute of Technology · Live Weekend AI Masterclass
-              </p>
+      {/* Zero-Scroll Above-the-Fold Hero Stage */}
+      <div className="relative overflow-hidden lg:min-h-[calc(100svh-86px)] lg:max-h-[820px] flex items-center">
+        {/* Background Photo — Unobstructed on the Right */}
+        <img
+          src={HERO_BACKGROUND_IMAGE_URL}
+          alt="AutoNeural AI student looking forward against a modern glass campus"
+          className="absolute inset-0 h-full w-full object-cover object-[76%_22%] sm:object-[72%_20%] lg:object-right"
+        />
 
-              {/* Bold Multi-Color Highlighted Display Headline */}
-              <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold tracking-tight leading-[1.08] text-[#11131A]">
-                Master{' '}
-                <span className="text-[#0057FF]">AI Agents</span> &amp;{' '}
-                <span className="underline decoration-[#FF4D2A] decoration-4 underline-offset-4">
-                  Real Automation
-                </span>{' '}
-                — for{' '}
-                <span className="inline-block bg-[#C8FF2E] text-[#11131A] px-3 py-0.5 rounded-xl border-2 border-[#11131A] shadow-[3px_3px_0px_#11131A] mt-1">
-                  Just ₹{config.offerPriceInr}.
-                </span>
-              </h1>
+        {/* Smooth Blue-to-Black Left Readability Scrim */}
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#040814] via-[#071534]/93 via-[48%] to-[#050C1F]/20"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#040814] via-transparent to-[#040814]/40 lg:via-transparent lg:to-transparent"
+          aria-hidden="true"
+        />
 
-              {/* Short, Easy-to-Understand Subheadline */}
-              <p className="text-base sm:text-lg text-[#525666] leading-relaxed max-w-xl">
-                Learn practical AI hands-on from builders at{' '}
-                <strong className="font-extrabold text-[#11131A]">Microsoft</strong>,{' '}
-                <strong className="font-extrabold text-[#11131A]">McKinsey</strong>,{' '}
-                <strong className="font-extrabold text-[#11131A]">Jio</strong>,{' '}
-                <strong className="font-extrabold text-[#11131A]">Deloitte</strong> &amp;{' '}
-                <strong className="font-extrabold text-[#11131A]">IIT Kharagpur</strong>.
-              </p>
-
-              {/* Price Anchor + Schedule Strip (Immediately Visible Above the Fold on Mobile & Desktop) */}
-              <div className="rounded-2xl bg-white border-2 border-[#11131A] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[4px_4px_0px_#E5DEC9]">
-                <div className="space-y-1">
-                  <div className="flex items-baseline gap-2.5">
-                    <span className="font-mono text-3xl sm:text-4xl font-black text-[#11131A] tabular-nums">
-                      ₹{config.offerPriceInr}
-                    </span>
-                    <span className="text-xs font-extrabold text-[#FF4D2A] tracking-wide">
-                      ONLY (1-DAY PASS)
-                    </span>
-                    <span className="font-mono text-base sm:text-lg text-[#525666] line-through decoration-[#FF4D2A] decoration-2 tabular-nums">
-                      ₹{config.originalPriceInr.toLocaleString('en-IN')}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#525666]">
-                    Includes <strong className="text-[#11131A]">₹10,000 free perks</strong> · {config.gstNote}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap sm:flex-col gap-2 sm:gap-1 sm:text-right border-t sm:border-t-0 sm:border-l border-[#E5DEC9] pt-3 sm:pt-0 sm:pl-5 text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-bold text-[#11131A] sm:justify-end">
-                    <Calendar className="h-3.5 w-3.5 text-[#0057FF]" aria-hidden="true" />
-                    {config.scheduleDays}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#525666] sm:justify-end">
-                    <Clock className="h-3.5 w-3.5 text-[#FF4D2A]" aria-hidden="true" />
-                    {config.scheduleTime}
-                  </span>
-                  {config.nextSessionDate && (
-                    <span className="text-[11px] font-bold text-[#0057FF]">
-                      Next: {config.nextSessionDate}
-                    </span>
-                  )}
-                </div>
+        {/* Compact High-Impact Content Fitted Within Viewport Height */}
+        <div
+          data-testid="hero-fit-container"
+          className="relative z-10 mx-auto w-full max-w-7xl px-4 py-4 sm:px-6 sm:py-5 lg:px-8 lg:py-3"
+        >
+          <div className="max-w-2xl space-y-2.5">
+            {/* Flagship Launch Context Row */}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-[#60A5FA]/40 bg-[#1D4ED8]/35 backdrop-blur-md px-3 py-0.5 text-[11px] font-extrabold text-[#BFDBFE] tracking-wide uppercase">
+                <Cpu className="h-3 w-3 text-[#60A5FA]" aria-hidden="true" />
+                Launch Webinar · 8-Week / 24-Class AI Programme
               </div>
-
-              {/* Crazy Gen-Z Primary CTA + Clean Secondary Link */}
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3.5 pt-1">
-                <CrazySeatButton
-                  label={`Secure My Seat for ₹${config.offerPriceInr}`}
-                  offerPriceInr={config.offerPriceInr}
-                  originalPriceInr={config.originalPriceInr}
-                  showPriceStrike
-                  onClick={() => onRegisterClick('hero_primary_cta')}
-                  variant="volt"
-                  size="xl"
-                />
-                <a
-                  href="#companies"
-                  className="inline-flex items-center justify-center rounded-xl border-2 border-[#E5DEC9] bg-white hover:border-[#11131A] text-[#11131A] font-bold text-sm sm:text-base px-5 py-4 transition-colors whitespace-nowrap shrink-0"
-                >
-                  Companies &amp; Colleges
-                </a>
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/45 backdrop-blur-md px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                <Star className="h-3 w-3 fill-[#60A5FA] text-[#60A5FA]" aria-hidden="true" />
+                <span>48 Hours Curriculum Preview</span>
               </div>
+            </div>
 
-              {/* 3 Ultra-Short Scannable Wins */}
-              <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                {quickHighlights.map((item) => (
-                  <li
-                    key={item}
-                    className="flex items-start gap-2 text-xs sm:text-[13px] font-semibold text-[#11131A] leading-snug"
+            {/* Tight Editorial Display Headline */}
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-white leading-[1.06]">
+              AI Productivity, Development &amp;{' '}
+              <span className="bg-gradient-to-r from-[#60A5FA] via-[#93C5FD] to-[#3B82F6] bg-clip-text text-transparent">
+                Business Automation
+              </span>
+              .
+            </h1>
+
+            <p className="text-xs sm:text-sm text-blue-100/90 leading-relaxed max-w-xl font-semibold">
+              Join our live ₹{config.offerPriceInr} weekend overview of AIT&apos;s 24-class flagship
+              programme led by mentors from{' '}
+              <strong className="text-white font-extrabold">
+                Microsoft, Jio, McKinsey, EXL, Yum! Brands, FYND &amp; IIT Kharagpur
+              </strong>
+              . Watch a live n8n &amp; AI CRM workflow demo and qualify for{' '}
+              <strong className="text-white font-extrabold underline decoration-[#3B82F6] decoration-2 underline-offset-4">
+                real client projects at AutoNeural
+              </strong>
+              .
+            </p>
+
+            {/* Compact Highlighted 3-Pillar Cards: Zero Coding / ₹10,000 Perks / Official Certificate */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              {HERO_POWER_HIGHLIGHTS.map((item, idx) => {
+                const Icon = item.icon;
+                const isCenter = idx === 1;
+                return (
+                  <div
+                    key={item.title}
+                    className={`rounded-xl p-2.5 sm:p-3 backdrop-blur-md border transition-all ${
+                      isCenter
+                        ? 'bg-gradient-to-br from-[#2563EB]/92 via-[#1D4ED8]/85 to-[#0B193D]/95 border-[#93C5FD]/65 shadow-[0_10px_24px_-10px_rgba(37,99,235,0.75)]'
+                        : 'bg-gradient-to-br from-[#0F2457]/85 to-[#060B17]/92 border-[#60A5FA]/35'
+                    }`}
                   >
-                    <span className="mt-0.5 inline-flex h-4 w-4 items-center justify-center rounded bg-[#0057FF] text-white shrink-0">
-                      <Check className="h-3 w-3 stroke-[3]" aria-hidden="true" />
-                    </span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Live Synchronized IST Countdown Bar */}
-            <CountdownTimer
-              deadlineIso={config.countdownDeadlineIso}
-              serverOffsetMs={serverOffsetMs}
-              offerStatus={config.offerStatus}
-              expiredMessage={config.expiredMessage}
-              variant="warm"
-            />
-          </motion.div>
-
-          {/* RIGHT COLUMN (5 cols): Super Cool Catchy "Your Live Industry Trainers" Spotlight */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-            onMouseEnter={() => setIsPaused(true)}
-            onMouseLeave={() => setIsPaused(false)}
-            className="lg:col-span-5 relative overflow-hidden flex flex-col rounded-3xl bg-[#11131A] text-white border-2 border-[#11131A] shadow-[8px_8px_0px_#0057FF] p-5 sm:p-6 justify-between gap-4"
-            data-testid="hero-trainer-showcase"
-          >
-            {/* Subtle top animated rotation progress line */}
-            <div aria-hidden="true" className="absolute top-0 inset-x-0 h-1 bg-white/10">
-              {!isPaused && activeTrainer && (
-                <motion.div
-                  key={`progress-${activeTrainer.id}`}
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ duration: 4.5, ease: 'linear' }}
-                  style={{ transformOrigin: 'left' }}
-                  className="h-full w-full bg-gradient-to-r from-[#C8FF2E] via-[#0057FF] to-[#FF4D2A]"
-                />
-              )}
-            </div>
-
-            {/* Top Bar: Catchy Heading + Prev/Next Controls */}
-            <div className="flex items-center justify-between gap-3 pt-1">
-              <div>
-                <p className="inline-flex items-center gap-1.5 text-xs font-black text-[#C8FF2E] tracking-wide">
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Your Live Industry Trainers</span>
-                </p>
-                <p className="text-[11px] text-slate-300 font-mono tabular-nums mt-0.5">
-                  Spotlight {String(activeIdx + 1).padStart(2, '0')} / {String(safeTrainers.length).padStart(2, '0')} · Real Builders
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handlePrev}
-                  aria-label="Previous trainer"
-                  className="h-9 w-9 rounded-xl border border-white/15 bg-white/8 hover:bg-[#C8FF2E] hover:text-[#11131A] text-white inline-flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleNext}
-                  aria-label="Next trainer"
-                  className="h-9 w-9 rounded-xl border border-white/15 bg-white/8 hover:bg-[#C8FF2E] hover:text-[#11131A] text-white inline-flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            {/* Smooth Animated Trainer Card with Big Picture + College & Company Highlights */}
-            {activeTrainer && (
-              <div className="flex-1 flex flex-col justify-center min-h-[370px]">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={activeTrainer.id}
-                    initial={{ opacity: 0, x: 26, scale: 0.98 }}
-                    animate={{ opacity: 1, x: 0, scale: 1 }}
-                    exit={{ opacity: 0, x: -26, scale: 0.98 }}
-                    transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-                    className="space-y-4"
-                  >
-                    {/* BIG Portrait Frame + Name + Role + Experience */}
-                    <div className="flex items-center gap-4">
-                      <div className="h-28 w-28 sm:h-32 sm:w-32 rounded-2xl overflow-hidden border-2 border-[#C8FF2E] shadow-[4px_4px_0px_#0057FF] bg-[#1C2133] shrink-0">
-                        <img
-                          src={activeTrainer.imageUrl}
-                          alt={activeTrainer.name}
-                          referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover scale-[1.08]"
-                        />
-                      </div>
-
-                      <div className="min-w-0 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="inline-block rounded-md bg-[#FF4D2A] text-white px-2 py-0.5 text-[10px] font-extrabold tracking-wide">
-                            {activeTrainer.featuredLabel}
-                          </span>
-                          <span className="inline-block rounded-md bg-[#C8FF2E] text-[#11131A] px-2 py-0.5 font-mono text-[10px] font-black">
-                            {activeTrainer.yearsExperience}
-                          </span>
-                        </div>
-                        <h2 className="text-2xl sm:text-[26px] font-extrabold text-white tracking-tight leading-[1.1]">
-                          {activeTrainer.name}
-                        </h2>
-                        <p className="text-xs text-slate-300 leading-snug line-clamp-2">
-                          {activeTrainer.headline}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* COLLEGE / ALMA MATER HIGHLIGHT BLOCK (Prominent Crest + Name) */}
-                    {activeColleges.length > 0 && (
-                      <div className="rounded-2xl bg-gradient-to-r from-[#C8FF2E]/18 via-[#0057FF]/18 to-transparent border border-[#C8FF2E]/45 p-3.5 space-y-2">
-                        <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#C8FF2E] tracking-wide">
-                          <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>College / Alma Mater</span>
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {activeColleges.map((col) => (
-                            <div
-                              key={`${activeTrainer.id}-col-${col.name}`}
-                              className="flex items-center gap-2.5 rounded-xl bg-[#11131A]/90 border border-[#C8FF2E]/40 px-3 py-2 flex-1 min-w-[165px]"
-                            >
-                              <CollegeCrestSvg name={col.name} className="h-8 w-8 shrink-0" />
-                              <div className="min-w-0">
-                                <p className="text-sm font-extrabold text-white leading-tight truncate">
-                                  {col.name}
-                                </p>
-                                <p className="text-[10px] font-bold text-[#C8FF2E]">
-                                  {col.relationship}
-                                </p>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* COMPANIES WORKED AT HIGHLIGHT BLOCK */}
-                    {activeCompanies.length > 0 && (
-                      <div className="space-y-2">
-                        <p className="inline-flex items-center gap-1.5 text-[11px] font-extrabold text-[#7CC4FF] tracking-wide">
-                          <Briefcase className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Companies &amp; Industry Track Record</span>
-                        </p>
-                        <div className="grid grid-cols-2 gap-2">
-                          {activeCompanies.slice(0, 4).map((aff) => (
-                            <CompanyLogoMark
-                              key={`${activeTrainer.id}-hero-${aff.name}`}
-                              affiliation={aff}
-                              dark
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Concise Achievement + LinkedIn Verify */}
-                    <div className="rounded-xl bg-white/[0.06] border border-white/12 px-3.5 py-2.5 flex items-center justify-between gap-3">
-                      <p className="text-xs font-bold text-slate-100 leading-snug line-clamp-2">
-                        {activeTrainer.keyAchievement}
-                      </p>
-                      <a
-                        href={activeTrainer.linkedinUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Verify ${activeTrainer.name} on LinkedIn`}
-                        className="inline-flex items-center gap-1 rounded-lg bg-white text-[#11131A] hover:bg-[#C8FF2E] text-[11px] font-extrabold px-2.5 py-1.5 transition-colors whitespace-nowrap shrink-0"
-                      >
-                        <span>LinkedIn</span>
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      </a>
-                    </div>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-            )}
-
-            {/* Interactive 6-Trainer Portrait Switcher Strip with First Names */}
-            <div className="pt-3.5 border-t border-white/12 space-y-2.5">
-              <div className="grid grid-cols-6 gap-2">
-                {safeTrainers.map((t, idx) => {
-                  const isActive = idx === activeIdx;
-                  const firstName = t.name.split(' ')[0];
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => setActiveIdx(idx)}
-                      aria-label={`View trainer ${t.name}`}
-                      aria-pressed={isActive}
-                      className="group flex flex-col items-center gap-1 cursor-pointer focus:outline-none"
-                    >
+                    <div className="flex items-center justify-between gap-2 mb-1">
                       <div
-                        className={`w-full rounded-xl overflow-hidden aspect-square transition-all duration-150 ${
-                          isActive
-                            ? 'ring-2 ring-[#C8FF2E] scale-105 shadow-[0_0_12px_rgba(200,255,46,0.35)]'
-                            : 'opacity-60 group-hover:opacity-100 ring-1 ring-white/20'
+                        className={`flex h-6 w-6 items-center justify-center rounded-md ${
+                          isCenter
+                            ? 'bg-white text-[#1D4ED8]'
+                            : 'bg-[#2563EB]/30 border border-[#60A5FA]/40 text-[#93C5FD]'
                         }`}
                       >
-                        <img
-                          src={t.imageUrl}
-                          alt={t.name}
-                          referrerPolicy="no-referrer"
-                          className="h-full w-full object-cover scale-[1.08]"
-                        />
+                        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                       </div>
                       <span
-                        className={`text-[10px] font-bold truncate max-w-full ${
-                          isActive ? 'text-[#C8FF2E]' : 'text-slate-400 group-hover:text-white'
+                        className={`rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider ${
+                          isCenter
+                            ? 'bg-[#070E22]/65 text-white'
+                            : 'bg-[#2563EB]/25 text-[#93C5FD]'
                         }`}
                       >
-                        {firstName}
+                        {item.badge}
                       </span>
-                    </button>
-                  );
-                })}
+                    </div>
+                    <div className="font-display text-xs sm:text-sm font-extrabold text-white leading-tight">
+                      {item.title}
+                    </div>
+                    <div
+                      className={`mt-0.5 text-[10px] sm:text-[11px] font-semibold leading-tight ${
+                        isCenter ? 'text-blue-100' : 'text-blue-200/80'
+                      }`}
+                    >
+                      {item.subtitle}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Compact Pricing + Countdown + Session Bar */}
+            <div className="rounded-2xl border border-[#60A5FA]/30 bg-[#071129]/85 backdrop-blur-md px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-2 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.7)]">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-3">
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-200/80">
+                        Launch Pass
+                      </span>
+                      <span className="rounded bg-[#2563EB] px-1.5 py-0.5 text-[9px] font-extrabold uppercase text-white">
+                        99% OFF
+                      </span>
+                    </div>
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-display text-2xl sm:text-3xl font-extrabold text-white tabular-nums">
+                        ₹{config.offerPriceInr}
+                      </span>
+                      {config.gstLabel && (
+                        <span className="text-xs font-extrabold text-[#93C5FD]">
+                          {config.gstLabel}
+                        </span>
+                      )}
+                      <span className="text-sm font-bold text-slate-400 line-through tabular-nums">
+                        ₹{formatInrNumber(config.originalPriceInr)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col items-start sm:items-end gap-0.5">
+                  <span className="text-[9px] font-extrabold uppercase tracking-wider text-[#93C5FD]">
+                    Cohort Closes In
+                  </span>
+                  <CountdownTimer
+                    deadlineIso={config.countdownDeadlineIso}
+                    initialNowMs={initialNowMs}
+                    serverOffsetMs={serverOffsetMs}
+                    compact
+                    dark
+                  />
+                </div>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-slate-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="h-3.5 w-3.5 text-[#C8FF2E]" aria-hidden="true" />
-                  Razorpay Secured Checkout
-                </span>
-                <a
-                  href="#trainers"
-                  className="font-semibold text-slate-300 hover:text-[#C8FF2E] underline underline-offset-4"
-                >
-                  See all 6 mentors
-                </a>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-2 border-t border-white/12 text-[11px] font-bold text-white">
+                <div className="flex items-center gap-1.5 rounded-lg bg-white/[0.06] border border-white/10 px-2.5 py-1">
+                  <Calendar className="h-3.5 w-3.5 text-[#60A5FA] shrink-0" aria-hidden="true" />
+                  <span className="truncate">
+                    Pick 1 Day: {config.saturdayDate} or {config.sundayDate}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 rounded-lg bg-white/[0.06] border border-white/10 px-2.5 py-1">
+                  <Clock className="h-3.5 w-3.5 text-[#60A5FA] shrink-0" aria-hidden="true" />
+                  <span className="truncate">
+                    {config.scheduleTime} · {config.durationLabel} Live ({config.meetingPlatform})
+                  </span>
+                </div>
               </div>
             </div>
-          </motion.div>
+
+            {/* Primary CTA + Secondary Syllabus & Portal Links */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-0.5">
+              <CrazySeatButton
+                href="/checkout"
+                disabled={!isActive}
+                priceInr={config.offerPriceInr}
+                label={
+                  isActive
+                    ? `Reserve Launch Seat · ₹${config.offerPriceInr}`
+                    : 'Registrations Closed'
+                }
+                sublabel="Create LMS Login → Razorpay Checkout → Instant Access"
+                size="md"
+                variant="blue"
+              />
+              <div className="flex items-center gap-2 shrink-0">
+                <Link
+                  href="/programme"
+                  className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#60A5FA]/45 bg-[#1D4ED8]/25 backdrop-blur-md px-4 py-3 text-xs sm:text-sm font-extrabold text-white hover:bg-[#1D4ED8]/45 transition-colors"
+                >
+                  8-Week Syllabus
+                </Link>
+                <Link
+                  href="/portal"
+                  className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-white/25 bg-white/10 backdrop-blur-md px-4 py-3 text-xs sm:text-sm font-extrabold text-white hover:bg-white/20 hover:border-[#93C5FD] transition-colors"
+                >
+                  <GraduationCap className="h-4 w-4 text-[#93C5FD]" aria-hidden="true" />
+                  Student Portal
+                </Link>
+              </div>
+            </div>
+
+            <div className="pt-0.5">
+              <HumanAvatarCluster
+                variant="mixed"
+                size="xs"
+                dark
+                label="Led by 6 Industry Engineers & Built for All Cohorts"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Crisp White 8-Week Syllabus Tools Logo Wall & Pillars Immediately Below Hero */}
+      <div className="bg-white border-t border-[#E2E8F0]">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#0B1120] flex items-center gap-2">
+              <Zap className="h-4 w-4 text-[#2563EB]" aria-hidden="true" />
+              What Our Flagship 8-Week (24-Class · 48-Hour) Syllabus Covers
+            </p>
+            <div className="flex flex-wrap items-center gap-4">
+              <OriginalBrandLogo name="Microsoft" size="xs" />
+              <OriginalBrandLogo name="McKinsey & Company" size="xs" />
+              <OriginalBrandLogo name="Jio" size="xs" />
+              <OriginalBrandLogo name="EXL" size="xs" />
+              <OriginalBrandLogo name="IIT Kharagpur" size="xs" />
+            </div>
+          </div>
+
+          {/* Real Brand Logos for All Flagship Course Platforms & APIs */}
+          <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 sm:p-4">
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+              {FLAGSHIP_TOOLS_LOGOS.map((tool) => (
+                <CourseToolBadge key={tool.key} tool={tool.key} label={tool.label} />
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            {LIVE_STACK_TOOLS.map((tool) => (
+              <div
+                key={tool.label}
+                className="flex flex-col gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-3 hover:border-[#2563EB]/40 transition-colors"
+              >
+                <div className="flex items-center gap-1.5">
+                  {tool.logos.map((logoKey) => (
+                    <CourseToolGlyph
+                      key={`${tool.label}-${logoKey}`}
+                      tool={logoKey}
+                      className="h-6 w-6 shrink-0"
+                    />
+                  ))}
+                </div>
+                <div className="min-w-0">
+                  <div className="font-display text-xs font-extrabold text-[#0B1120] truncate">
+                    {tool.label}
+                  </div>
+                  <div className="text-[11px] font-semibold text-[#64748B] truncate">
+                    {tool.sub}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </section>

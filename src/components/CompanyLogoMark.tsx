@@ -14,314 +14,609 @@ export function isCollegeAffiliation(affiliation: OrganizationAffiliation): bool
     rel === 'student' ||
     name.includes('iit') ||
     name.includes('iiit') ||
-    name.includes('kiit') ||
     name.includes('vit') ||
     name.includes('imi') ||
+    name.includes('kiit') ||
     name.includes('wbut')
   );
 }
 
 /**
- * Distinct colorful academic crest SVGs for all 6 colleges/universities
- * represented by our trainers (IIT Kharagpur, IIIT Bangalore, VIT Vellore,
- * KIIT, IMI New Delhi, WBUT Kolkata).
+ * High-precision heraldic academic crest SVGs for all 6 premier Indian campuses
+ * (IIT Kharagpur, IIIT Bangalore, VIT Vellore, IMI New Delhi, KIIT University, WBUT Kolkata).
+ * Zero neon-green; refined royal institutional tones.
  */
 export function CollegeCrestSvg({
   name,
-  className = 'h-6 w-6 shrink-0',
+  className = 'h-7 w-7 shrink-0',
 }: {
   name: string;
   className?: string;
 }) {
   const lower = name.toLowerCase();
 
-  // 1. IIT Kharagpur — Royal Navy + Gold Gear Shield Crest ("KGP")
+  // 1. IIT Kharagpur — Imperial Crimson + Gold Shield
   if (lower.includes('kharagpur') || (lower.includes('iit') && !lower.includes('iiit') && !lower.includes('kiit'))) {
     return (
-      <svg className={className} viewBox="0 0 40 40" aria-hidden="true">
-        <defs>
-          <linearGradient id="kgpGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#0B2D71" />
-            <stop offset="100%" stopColor="#0057FF" />
-          </linearGradient>
-        </defs>
+      <svg className={className} viewBox="0 0 44 44" aria-hidden="true">
         <path
-          d="M20 2.5L35 8.5V19.5C35 28.5 28.4 34.8 20 37.5C11.6 34.8 5 28.5 5 19.5V8.5L20 2.5Z"
-          fill="url(#kgpGrad)"
-          stroke="#F5B800"
-          strokeWidth="2.2"
+          d="M22 3L38 8.5V22.5C38 32 31 38.2 22 41C13 38.2 6 32 6 22.5V8.5L22 3Z"
+          fill="#7F1D1D"
+          stroke="#D97706"
+          strokeWidth="2.4"
         />
-        <circle cx="20" cy="14" r="4.8" fill="none" stroke="#F5B800" strokeWidth="1.8" strokeDasharray="2.5 1.5" />
-        <circle cx="20" cy="14" r="1.8" fill="#F5B800" />
-        <text
-          x="20"
-          y="28.5"
-          textAnchor="middle"
-          fill="#FFFFFF"
-          fontSize="8.8"
-          fontWeight="900"
-          fontFamily="ui-sans-serif, system-ui, sans-serif"
-          letterSpacing="0.4"
-        >
+        <circle cx="22" cy="13" r="3.4" fill="#FBBF24" />
+        <line x1="12" y1="19.5" x2="32" y2="19.5" stroke="#FBBF24" strokeWidth="1.6" />
+        <text x="22" y="27.5" textAnchor="middle" fill="#FFFFFF" fontSize="8" fontWeight="900" fontFamily="Outfit, system-ui, sans-serif" letterSpacing="0.5">
+          IIT
+        </text>
+        <text x="22" y="35.2" textAnchor="middle" fill="#FDE68A" fontSize="6.8" fontWeight="900" fontFamily="Outfit, system-ui, sans-serif" letterSpacing="0.6">
           KGP
         </text>
       </svg>
     );
   }
 
-  // 2. IIIT Bangalore — Deep Cobalt + Cyan Diamond Emblem ("IIITB")
+  // 2. IIIT Bangalore — Deep Royal Cobalt + Ice Blue Diamond Emblem
   if (lower.includes('iiit') || lower.includes('bangalore')) {
     return (
-      <svg className={className} viewBox="0 0 40 40" aria-hidden="true">
-        <rect x="3" y="3" width="34" height="34" rx="9" fill="#0B3D91" stroke="#38BDF8" strokeWidth="2" />
-        <polygon points="20,6.5 31,15.5 20,24.5 9,15.5" fill="#00A8E8" fillOpacity="0.28" stroke="#38BDF8" strokeWidth="1.6" />
-        <polygon points="20,10.5 26,15.5 20,20.5 14,15.5" fill="#38BDF8" />
-        <text
-          x="20"
-          y="33"
-          textAnchor="middle"
-          fill="#FFFFFF"
-          fontSize="7.4"
-          fontWeight="900"
-          fontFamily="ui-sans-serif, system-ui, sans-serif"
-          letterSpacing="0.5"
-        >
+      <svg className={className} viewBox="0 0 44 44" aria-hidden="true">
+        <rect x="3" y="3" width="38" height="38" rx="10" fill="#0B3D91" stroke="#38BDF8" strokeWidth="2.2" />
+        <polygon points="22,7 34,17 22,27 10,17" fill="#38BDF8" fillOpacity="0.22" stroke="#38BDF8" strokeWidth="1.7" />
+        <polygon points="22,11.5 28.5,17 22,22.5 15.5,17" fill="#38BDF8" />
+        <text x="22" y="36" textAnchor="middle" fill="#FFFFFF" fontSize="7.8" fontWeight="900" fontFamily="Outfit, system-ui, sans-serif" letterSpacing="0.6">
           IIITB
         </text>
       </svg>
     );
   }
 
-  // 3. VIT Vellore — Royal Navy + Crimson Banner Shield ("VIT")
+  // 3. VIT Vellore — Royal Navy + Crimson Banner Shield
   if (lower.includes('vit') || lower.includes('vellore')) {
     return (
-      <svg className={className} viewBox="0 0 40 40" aria-hidden="true">
+      <svg className={className} viewBox="0 0 44 44" aria-hidden="true">
         <path
-          d="M20 3L34.5 8V20.5C34.5 29 28 34.5 20 37C12 34.5 5.5 29 5.5 20.5V8L20 3Z"
+          d="M22 3L37.5 8.5V22C37.5 31.5 30.5 37.8 22 40.5C13.5 37.8 6.5 31.5 6.5 22V8.5L22 3Z"
           fill="#162A63"
           stroke="#E11D48"
-          strokeWidth="2.2"
+          strokeWidth="2.4"
         />
-        <path d="M8 14.5H32V24.5H8Z" fill="#E11D48" />
-        <polygon points="20,7 22.5,12 17.5,12" fill="#FACC15" />
-        <text
-          x="20"
-          y="22.3"
-          textAnchor="middle"
-          fill="#FFFFFF"
-          fontSize="9.5"
-          fontWeight="900"
-          fontFamily="ui-sans-serif, system-ui, sans-serif"
-          letterSpacing="0.8"
-        >
+        <path d="M9 16H35V26.5H9Z" fill="#E11D48" />
+        <polygon points="22,7.5 24.8,13 19.2,13" fill="#FBBF24" />
+        <text x="22" y="24.2" textAnchor="middle" fill="#FFFFFF" fontSize="10.2" fontWeight="900" fontFamily="Outfit, system-ui, sans-serif" letterSpacing="0.9">
           VIT
         </text>
-        <circle cx="20" cy="30.5" r="2.2" fill="#FACC15" />
+        <circle cx="22" cy="33" r="2.4" fill="#FBBF24" />
       </svg>
     );
   }
 
-  // 4. KIIT University — Vibrant Emerald Green + Gold Sunburst Seal ("KIIT")
-  if (lower.includes('kiit')) {
-    return (
-      <svg className={className} viewBox="0 0 40 40" aria-hidden="true">
-        <circle cx="20" cy="20" r="17.5" fill="#0F8A3E" stroke="#F59E0B" strokeWidth="2.2" />
-        <circle cx="20" cy="20" r="13.5" fill="none" stroke="#FFFFFF" strokeWidth="1.1" strokeOpacity="0.45" />
-        <path d="M12 13L20 9L28 13" fill="none" stroke="#C8FF2E" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <text
-          x="20"
-          y="25"
-          textAnchor="middle"
-          fill="#FFFFFF"
-          fontSize="9.5"
-          fontWeight="900"
-          fontFamily="ui-sans-serif, system-ui, sans-serif"
-          letterSpacing="0.5"
-        >
-          KIIT
-        </text>
-      </svg>
-    );
-  }
-
-  // 5. IMI New Delhi — Burgundy + Gold Academic Torch Emblem ("IMI")
+  // 4. IMI New Delhi — Burgundy + Burnished Gold Torch Emblem
   if (lower.includes('imi')) {
     return (
-      <svg className={className} viewBox="0 0 40 40" aria-hidden="true">
-        <rect x="3" y="3" width="34" height="34" rx="8" fill="#7F1D1D" stroke="#F59E0B" strokeWidth="2.2" />
-        <path d="M20 7.5C22.4 10.5 22.4 13.5 20 15.5C17.6 13.5 17.6 10.5 20 7.5Z" fill="#FBBF24" />
-        <line x1="12" y1="18.5" x2="28" y2="18.5" stroke="#FBBF24" strokeWidth="1.6" />
-        <text
-          x="20"
-          y="30.5"
-          textAnchor="middle"
-          fill="#FFFFFF"
-          fontSize="10.2"
-          fontWeight="900"
-          fontFamily="ui-serif, Georgia, serif"
-          letterSpacing="1"
-        >
+      <svg className={className} viewBox="0 0 44 44" aria-hidden="true">
+        <rect x="3" y="3" width="38" height="38" rx="9" fill="#6B1024" stroke="#F59E0B" strokeWidth="2.2" />
+        <path d="M22 8C24.8 11.2 24.8 14.5 22 16.8C19.2 14.5 19.2 11.2 22 8Z" fill="#FBBF24" />
+        <line x1="12" y1="20" x2="32" y2="20" stroke="#FBBF24" strokeWidth="1.6" />
+        <text x="22" y="33.5" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="900" fontFamily="Georgia, serif" letterSpacing="1.2">
           IMI
         </text>
       </svg>
     );
   }
 
-  // 6. WBUT Kolkata — Indigo + Amber Engineering Crest ("WBUT")
+  // 5. KIIT University — Royal Obsidian + Burnished Gold Crest (Sophisticated Zero-Green)
+  if (lower.includes('kiit')) {
+    return (
+      <svg className={className} viewBox="0 0 44 44" aria-hidden="true">
+        <rect x="3" y="3" width="38" height="38" rx="10" fill="#0D0E12" stroke="#F59E0B" strokeWidth="2.3" />
+        <circle cx="22" cy="14" r="4.4" fill="#F59E0B" fillOpacity="0.22" stroke="#FBBF24" strokeWidth="1.7" />
+        <circle cx="22" cy="14" r="2" fill="#FDE68A" />
+        <text x="22" y="33.5" textAnchor="middle" fill="#FFFFFF" fontSize="10" fontWeight="900" fontFamily="Outfit, system-ui, sans-serif" letterSpacing="0.9">
+          KIIT
+        </text>
+      </svg>
+    );
+  }
+
+  // 6. WBUT Kolkata — Deep Indigo + Gold Engineering Hexagon Crest
   return (
-    <svg className={className} viewBox="0 0 40 40" aria-hidden="true">
+    <svg className={className} viewBox="0 0 44 44" aria-hidden="true">
       <path
-        d="M20 3L35 11.5V28.5L20 37L5 28.5V11.5L20 3Z"
+        d="M22 3L38 12.2V31.8L22 41L6 31.8V12.2L22 3Z"
         fill="#312E81"
         stroke="#F59E0B"
-        strokeWidth="2.2"
+        strokeWidth="2.3"
       />
-      <path d="M13 15L20 11L27 15" fill="none" stroke="#F59E0B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      <text
-        x="20"
-        y="25.5"
-        textAnchor="middle"
-        fill="#FFFFFF"
-        fontSize="7.8"
-        fontWeight="900"
-        fontFamily="ui-sans-serif, system-ui, sans-serif"
-        letterSpacing="0.4"
-      >
+      <path d="M14 16.5L22 12L30 16.5" fill="none" stroke="#FBBF24" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <text x="22" y="28.2" textAnchor="middle" fill="#FFFFFF" fontSize="8.5" fontWeight="900" fontFamily="Outfit, system-ui, sans-serif" letterSpacing="0.5">
         WBUT
       </text>
     </svg>
   );
 }
 
-function BrandGlyph({ name, dark }: { name: string; dark?: boolean }) {
+/**
+ * Authentic, high-craft original vector brand wordmarks & emblems for ALL 14 companies + 6 colleges.
+ * Designed to look crisp in white Mentor Carousel cards, Company Flex Wall, Hero strips, and dark banners.
+ */
+export function OriginalBrandLogo({
+  name,
+  dark = false,
+  size = 'md',
+}: {
+  name: string;
+  dark?: boolean;
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+}) {
   const lower = name.toLowerCase();
+  const textColor = dark ? '#FFFFFF' : '#0D0E12';
+  const mutedText = dark ? '#CBD5E1' : '#373C4B';
+
+  const scaleClass = {
+    xs: 'h-5',
+    sm: 'h-6',
+    md: 'h-8',
+    lg: 'h-10 sm:h-11',
+  }[size];
+
+  // 1. MICROSOFT — Official 4-tile grid + authentic bold Segoe-inspired Microsoft wordmark
+  if (lower.includes('microsoft')) {
+    return (
+      <svg className={`${scaleClass} w-auto shrink-0`} viewBox="0 0 180 38" fill="none" aria-label="Microsoft">
+        <rect x="2" y="4" width="13.5" height="13.5" fill="#F25022" />
+        <rect x="17.5" y="4" width="13.5" height="13.5" fill="#7FBA00" />
+        <rect x="2" y="19.5" width="13.5" height="13.5" fill="#00A4EF" />
+        <rect x="17.5" y="19.5" width="13.5" height="13.5" fill="#FFB900" />
+        <text
+          x="40"
+          y="26.5"
+          fill={dark ? '#FFFFFF' : '#5E5E5E'}
+          fontSize="23"
+          fontWeight="700"
+          fontFamily="'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif"
+          letterSpacing="-0.5"
+        >
+          Microsoft
+        </text>
+      </svg>
+    );
+  }
+
+  // 2. EXL — Official EXL vibrant orange forward-cut bold italic wordmark
+  if (lower.includes('exl')) {
+    return (
+      <svg className={`${scaleClass} w-auto shrink-0`} viewBox="0 0 110 38" fill="none" aria-label="EXL">
+        <path d="M8 7H32L29.5 13H15.5L14.5 16.5H27.5L25 22.5H12.5L11.5 26H27L24.5 32H3L8 7Z" fill="#FB4E0B" />
+        <path d="M37 7H46.5L51.5 15.5L59 7H68.5L56.5 19.5L65 32H55.5L50 23L42 32H32.5L45 19L37 7Z" fill="#FB4E0B" />
+        <path d="M75 7H83.5L78.8 25.5H93.5L91 32H68.5L75 7Z" fill="#FB4E0B" />
+        <polygon points="97,7 106,7 99,18 93,18" fill={dark ? '#FBBF24' : '#0D0E12'} />
+      </svg>
+    );
+  }
+
+  // 3. McKinsey & Company — Official stacked editorial serif wordmark
+  if (lower.includes('mckinsey')) {
+    return (
+      <svg className={`${scaleClass} w-auto shrink-0`} viewBox="0 0 164 42" fill="none" aria-label="McKinsey & Company">
+        <text
+          x="2"
+          y="19"
+          fill={dark ? '#FFFFFF' : '#051C2C'}
+          fontSize="20"
+          fontWeight="700"
+          fontFamily="Georgia, 'Times New Roman', serif"
+          letterSpacing="-0.3"
+        >
+          McKinsey
+        </text>
+        <text
+          x="32"
+          y="36"
+          fill={dark ? '#93C5FD' : '#051C2C'}
+          fontSize="15.5"
+          fontWeight="600"
+          fontFamily="Georgia, 'Times New Roman', serif"
+        >
+          &amp; Company
+        </text>
+      </svg>
+    );
+  }
+
+  // 4. JIO — Official circular Jio cobalt mark + wordmark
+  if (lower.includes('jio')) {
+    return (
+      <svg className={`${scaleClass} w-auto shrink-0`} viewBox="0 0 132 38" fill="none" aria-label="Jio">
+        <circle cx="19" cy="19" r="17" fill="#0F3CC9" />
+        <text
+          x="19"
+          y="24.5"
+          textAnchor="middle"
+          fill="#FFFFFF"
+          fontSize="15"
+          fontWeight="900"
+          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+          letterSpacing="-0.4"
+        >
+          Jio
+        </text>
+        <text
+          x="44"
+          y="25"
+          fill={textColor}
+          fontSize="18"
+          fontWeight="800"
+          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+          letterSpacing="-0.4"
+        >
+          JioMart
+        </text>
+      </svg>
+    );
+  }
+
+  // 5. YUM! BRANDS — Official vibrant crimson italic Yum! + Brands lockup
+  if (lower.includes('yum')) {
+    return (
+      <svg className={`${scaleClass} w-auto shrink-0`} viewBox="0 0 162 38" fill="none" aria-label="Yum! Brands">
+        <rect x="2" y="4" width="66" height="30" rx="7" fill="#E4002B" />
+        <text
+          x="35"
+          y="26"
+          textAnchor="middle"
+          fill="#FFFFFF"
+          fontSize="20"
+          fontWeight="900"
+          fontStyle="italic"
+          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+        >
+          Yum!
+        </text>
+        <text
+          x="76"
+          y="25.5"
+          fill={textColor}
+          fontSize="19"
+          fontWeight="800"
+          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+          letterSpacing="-0.3"
+        >
+          Brands
+        </text>
+      </svg>
+    );
+  }
+
+  // 6. DELOITTE — Authentic bold geometric Deloitte wordmark with signature dot
+  if (lower.includes('deloitte')) {
+    return (
+      <svg className={`${scaleClass} w-auto shrink-0`} viewBox="0 0 152 38" fill="none" aria-label="Deloitte">
+        <text
+          x="2"
+          y="27"
+          fill={textColor}
+          fontSize="26"
+          fontWeight="900"
+          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+          letterSpacing="-0.8"
+        >
+          Deloitte
+        </text>
+        <circle cx="114" cy="23.5" r="4.2" fill="#86BC25" />
+        {lower.includes('usi') && (
+          <text
+            x="123"
+            y="26.5"
+            fill={mutedText}
+            fontSize="14"
+            fontWeight="800"
+            fontFamily="Outfit, system-ui, sans-serif"
+          >
+            USI
+          </text>
+        )}
+      </svg>
+    );
+  }
+
+  // 7. ACCENTURE — Authentic lowercase accenture with official purple chevron above 't'
+  if (lower.includes('accenture')) {
+    return (
+      <svg className={`${scaleClass} w-auto shrink-0`} viewBox="0 0 162 40" fill="none" aria-label="Accenture">
+        <path d="M88 3L103 8.8L88 14.5V10.8L97.5 8.8L88 6.7V3Z" fill="#A100FF" />
+        <text
+          x="2"
+          y="31"
+          fill={textColor}
+          fontSize="26"
+          fontWeight="800"
+          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+          letterSpacing="-0.8"
+        >
+          accenture
+        </text>
+      </svg>
+    );
+  }
+
+  // 8. TATA CONSULTANCY SERVICES (TCS) — Authentic multicolor gradient tcs + TATA mark
+  if (lower.includes('tcs') || lower.includes('tata')) {
+    return (
+      <svg className={`${scaleClass} w-auto shrink-0`} viewBox="0 0 168 38" fill="none" aria-label="Tata Consultancy Services">
+        <defs>
+          <linearGradient id={`tcs-grad-${dark ? 'd' : 'l'}`} x1="0" y1="0" x2="64" y2="32" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#EC4899" />
+            <stop offset="50%" stopColor="#6D28D9" />
+            <stop offset="100%" stopColor="#1D4ED8" />
+          </linearGradient>
+        </defs>
+        <text
+          x="2"
+          y="28"
+          fill={`url(#tcs-grad-${dark ? 'd' : 'l'})`}
+          fontSize="28"
+          fontWeight="900"
+          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+          letterSpacing="-1.2"
+        >
+          tcs
+        </text>
+        <line x1="56" y1="7" x2="56" y2="31" stroke={dark ? '#475569' : '#CBD5E1'} strokeWidth="1.6" />
+        <text
+          x="64"
+          y="16.5"
+          fill={textColor}
+          fontSize="10.5"
+          fontWeight="800"
+          fontFamily="Outfit, system-ui, sans-serif"
+          letterSpacing="0.8"
+        >
+          TATA
+        </text>
+        <text
+          x="64"
+          y="29"
+          fill={mutedText}
+          fontSize="9.2"
+          fontWeight="700"
+          fontFamily="Outfit, system-ui, sans-serif"
+          letterSpacing="0.3"
+        >
+          CONSULTANCY
+        </text>
+      </svg>
+    );
+  }
+
+  // 9. FYND — Authentic Fynd geometric prism mark + bold lowercase fynd wordmark
+  if (lower.includes('fynd')) {
+    return (
+      <svg className={`${scaleClass} w-auto shrink-0`} viewBox="0 0 116 38" fill="none" aria-label="FYND">
+        <defs>
+          <linearGradient id="fynd-grad" x1="0" y1="0" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#1D4ED8" />
+            <stop offset="55%" stopColor="#7C3AED" />
+            <stop offset="100%" stopColor="#E11D48" />
+          </linearGradient>
+        </defs>
+        <rect x="2" y="5" width="28" height="28" rx="8" fill="url(#fynd-grad)" />
+        <path d="M11 26V13.5C11 11.8 12.4 10.5 14.2 10.5H22V14H15.5V17.5H21V21H15.5V26H11Z" fill="#FFFFFF" />
+        <text
+          x="38"
+          y="27"
+          fill={textColor}
+          fontSize="24"
+          fontWeight="900"
+          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+          letterSpacing="-0.6"
+        >
+          fynd
+        </text>
+      </svg>
+    );
+  }
+
+  // 10. RATL.AI — Authentic neural node emblem + bold Ratl.ai wordmark
+  if (lower.includes('ratl')) {
+    return (
+      <svg className={`${scaleClass} w-auto shrink-0`} viewBox="0 0 128 38" fill="none" aria-label="Ratl.ai">
+        <rect x="2" y="5" width="28" height="28" rx="8" fill="#4F46E5" />
+        <circle cx="11" cy="14" r="3" fill="#FFFFFF" />
+        <circle cx="21" cy="14" r="3" fill="#FBBF24" />
+        <circle cx="16" cy="24" r="3" fill="#FFFFFF" />
+        <path d="M11 14L21 14L16 24Z" stroke="#FFFFFF" strokeWidth="1.6" strokeOpacity="0.7" />
+        <text
+          x="38"
+          y="26.5"
+          fill={textColor}
+          fontSize="22"
+          fontWeight="900"
+          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+          letterSpacing="-0.5"
+        >
+          Ratl<tspan fill="#4F46E5">.ai</tspan>
+        </text>
+      </svg>
+    );
+  }
+
+  // 11. SAS — Authentic SAS interlocking blue ribbon symbol + bold sas wordmark
+  if (lower === 'sas' || lower.includes('sas')) {
+    return (
+      <svg className={`${scaleClass} w-auto shrink-0`} viewBox="0 0 108 38" fill="none" aria-label="SAS">
+        <rect x="2" y="5" width="28" height="28" rx="7" fill="#00529B" />
+        <circle cx="13" cy="15" r="5" stroke="#FFFFFF" strokeWidth="2.4" />
+        <circle cx="19" cy="23" r="5" stroke="#7CC4FF" strokeWidth="2.4" />
+        <text
+          x="38"
+          y="27"
+          fill={dark ? '#FFFFFF' : '#00529B'}
+          fontSize="25"
+          fontWeight="900"
+          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+          letterSpacing="-0.4"
+        >
+          sas
+        </text>
+      </svg>
+    );
+  }
+
+  // 12. INFOSYS — Official Infosys azure blue humanist geometric wordmark
+  if (lower.includes('infosys')) {
+    return (
+      <svg className={`${scaleClass} w-auto shrink-0`} viewBox="0 0 132 38" fill="none" aria-label="Infosys">
+        <text
+          x="2"
+          y="27.5"
+          fill={dark ? '#38BDF8' : '#007CC3'}
+          fontSize="27"
+          fontWeight="800"
+          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+          letterSpacing="-0.8"
+        >
+          Infosys
+        </text>
+      </svg>
+    );
+  }
+
+  // 13. CNH — Official CNH Industrial bold crimson block mark
+  if (lower.includes('cnh')) {
+    return (
+      <svg className={`${scaleClass} w-auto shrink-0`} viewBox="0 0 124 38" fill="none" aria-label="CNH">
+        <rect x="2" y="4" width="74" height="30" rx="5" fill="#C8102E" />
+        <text
+          x="39"
+          y="26.5"
+          textAnchor="middle"
+          fill="#FFFFFF"
+          fontSize="21"
+          fontWeight="900"
+          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+          letterSpacing="2.2"
+        >
+          CNH
+        </text>
+        <text
+          x="83"
+          y="24"
+          fill={mutedText}
+          fontSize="11"
+          fontWeight="800"
+          fontFamily="Outfit, system-ui, sans-serif"
+          letterSpacing="0.6"
+        >
+          AI
+        </text>
+      </svg>
+    );
+  }
+
+  // 14. SOLYTICS PARTNERS — Authentic crisp geometric prism emblem + wordmark (Royal Navy + Cobalt, zero green)
+  if (lower.includes('solytics')) {
+    return (
+      <svg className={`${scaleClass} w-auto shrink-0`} viewBox="0 0 176 38" fill="none" aria-label="Solytics Partners">
+        <polygon points="16,4 30,12 30,26 16,34 2,26 2,12" fill="#1E293B" stroke="#1D4ED8" strokeWidth="2" />
+        <path d="M11 22.5C11 24 12.8 25 16 25C19.2 25 21 23.6 21 21.6C21 19.6 19 18.8 15.8 18.2C12.8 17.6 11.2 16.8 11.2 15C11.2 13.2 13 12 16 12C18.8 12 20.5 13 20.6 14.4" stroke="#FBBF24" strokeWidth="2.4" strokeLinecap="round" />
+        <text
+          x="38"
+          y="18.5"
+          fill={textColor}
+          fontSize="14.5"
+          fontWeight="900"
+          fontFamily="'Plus Jakarta Sans', system-ui, sans-serif"
+          letterSpacing="-0.2"
+        >
+          SOLYTICS
+        </text>
+        <text
+          x="38"
+          y="31"
+          fill={mutedText}
+          fontSize="10.5"
+          fontWeight="700"
+          fontFamily="Outfit, system-ui, sans-serif"
+          letterSpacing="1.8"
+        >
+          PARTNERS
+        </text>
+      </svg>
+    );
+  }
+
+  // 15. Premier Colleges — Full Crest + Authentic Campus Title Lockup
+  if (
+    lower.includes('iit') ||
+    lower.includes('iiit') ||
+    lower.includes('vit') ||
+    lower.includes('imi') ||
+    lower.includes('kiit') ||
+    lower.includes('wbut')
+  ) {
+    return (
+      <span className="inline-flex items-center gap-2 shrink-0">
+        <CollegeCrestSvg
+          name={name}
+          className={size === 'lg' ? 'h-10 w-10 shrink-0' : size === 'md' ? 'h-8 w-8 shrink-0' : 'h-6 w-6 shrink-0'}
+        />
+        <span
+          className={`font-display font-extrabold tracking-tight leading-tight ${
+            size === 'lg' ? 'text-base sm:text-lg' : size === 'md' ? 'text-sm' : 'text-xs'
+          } ${dark ? 'text-white' : 'text-[#0D0E12]'}`}
+        >
+          {name}
+        </span>
+      </span>
+    );
+  }
+
+  return (
+    <span className={`font-display font-extrabold tracking-tight text-sm ${dark ? 'text-white' : 'text-[#0D0E12]'}`}>
+      {name}
+    </span>
+  );
+}
+
+/**
+ * Compact Brand Glyph for dense grids — delegates to authentic crisp SVG emblems (zero neon green).
+ */
+export function BrandGlyph({
+  name,
+  dark,
+  size = 'sm',
+}: {
+  name: string;
+  dark?: boolean;
+  size?: 'sm' | 'md';
+}) {
+  const lower = name.toLowerCase();
+  const box = size === 'md' ? 'h-7 w-7' : 'h-5 w-5';
 
   if (lower.includes('microsoft')) {
     return (
-      <svg className="h-4 w-4 shrink-0" viewBox="0 0 16 16" aria-hidden="true">
-        <rect x="1" y="1" width="6.3" height="6.3" fill="#F25022" />
-        <rect x="8.7" y="1" width="6.3" height="6.3" fill="#7FBA00" />
-        <rect x="1" y="8.7" width="6.3" height="6.3" fill="#00A4EF" />
-        <rect x="8.7" y="8.7" width="6.3" height="6.3" fill="#FFB900" />
+      <svg className={`${box} shrink-0`} viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="2" y="2" width="9.2" height="9.2" rx="1" fill="#F25022" />
+        <rect x="12.8" y="2" width="9.2" height="9.2" rx="1" fill="#7FBA00" />
+        <rect x="2" y="12.8" width="9.2" height="9.2" rx="1" fill="#00A4EF" />
+        <rect x="12.8" y="12.8" width="9.2" height="9.2" rx="1" fill="#FFB900" />
       </svg>
-    );
-  }
-
-  if (lower.includes('accenture')) {
-    return (
-      <svg className="h-4 w-4 shrink-0" viewBox="0 0 16 16" aria-hidden="true">
-        <path
-          d="M4 3L12.5 8L4 13"
-          fill="none"
-          stroke="#A100FF"
-          strokeWidth="2.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-    );
-  }
-
-  if (lower.includes('jio')) {
-    return (
-      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#0F3CC9] text-[8px] font-black text-white shrink-0">
-        Jio
-      </span>
-    );
-  }
-
-  if (lower.includes('deloitte')) {
-    return (
-      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#11131A] text-[9px] font-black text-[#86BC25] ring-1 ring-[#86BC25]/50 shrink-0">
-        D.
-      </span>
-    );
-  }
-
-  if (lower.includes('exl')) {
-    return (
-      <span className="inline-flex h-5 px-1 items-center justify-center rounded bg-[#FB4E0B] text-[8px] font-black text-white shrink-0">
-        EXL
-      </span>
-    );
-  }
-
-  if (lower.includes('mckinsey')) {
-    return (
-      <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#051C2C] border border-white/20 font-serif text-[10px] font-bold text-white shrink-0">
-        M
-      </span>
-    );
-  }
-
-  if (lower.includes('fynd')) {
-    return (
-      <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#0057FF] text-[10px] font-black text-white shrink-0">
-        F
-      </span>
-    );
-  }
-
-  if (lower.includes('tcs')) {
-    return (
-      <span className="inline-flex h-5 px-1 items-center justify-center rounded bg-[#6D28D9] text-[8px] font-black text-white shrink-0">
-        tcs
-      </span>
-    );
-  }
-
-  if (lower.includes('infosys')) {
-    return (
-      <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#007CC3] text-[10px] font-black text-white shrink-0">
-        In
-      </span>
-    );
-  }
-
-  if (lower.includes('cnh')) {
-    return (
-      <span className="inline-flex h-5 px-1 items-center justify-center rounded bg-[#C8102E] text-[8px] font-black text-white shrink-0">
-        CNH
-      </span>
-    );
-  }
-
-  if (lower.includes('yum')) {
-    return (
-      <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#E4002B] text-[10px] font-black italic text-white shrink-0">
-        Y!
-      </span>
-    );
-  }
-
-  if (lower.includes('sas')) {
-    return (
-      <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-[#0076CE] text-[10px] font-black text-white shrink-0">
-        §
-      </span>
     );
   }
 
   if (
     lower.includes('iit') ||
     lower.includes('iiit') ||
-    lower.includes('kiit') ||
     lower.includes('vit') ||
     lower.includes('imi') ||
+    lower.includes('kiit') ||
     lower.includes('wbut')
   ) {
-    return <CollegeCrestSvg name={name} className="h-6 w-6 shrink-0" />;
+    return <CollegeCrestSvg name={name} className={size === 'md' ? 'h-8 w-8 shrink-0' : 'h-6 w-6 shrink-0'} />;
   }
 
-  return (
-    <span
-      className={`inline-flex h-5 w-5 items-center justify-center rounded text-[9px] font-black shrink-0 ${
-        dark ? 'bg-white/15 text-white' : 'bg-[#11131A] text-white'
-      }`}
-    >
-      {name.charAt(0).toUpperCase()}
-    </span>
-  );
+  return <OriginalBrandLogo name={name} dark={dark} size={size === 'md' ? 'sm' : 'xs'} />;
 }
 
 export function CompanyLogoMark({
@@ -333,31 +628,28 @@ export function CompanyLogoMark({
 
   return (
     <div
-      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${
+      className={`flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2.5 ${
         dark
           ? isCollege && highlightCollege
-            ? 'border-[#C8FF2E]/50 bg-[#C8FF2E]/10 text-white'
+            ? 'border-[#FBBF24]/50 bg-[#FBBF24]/10 text-white'
             : 'border-white/15 bg-white/[0.06] text-white'
           : isCollege && highlightCollege
-            ? 'border-[#0057FF]/35 bg-[#0057FF]/[0.06] text-[#11131A]'
-            : 'border-[#E5DEC9] bg-[#FAF8F3] text-[#11131A]'
+            ? 'border-[#1D4ED8]/30 bg-[#EFF6FF] text-[#0D0E12]'
+            : 'border-[#E4DFD5] bg-white text-[#0D0E12]'
       }`}
     >
-      <div className="flex items-center gap-2 min-w-0">
-        <BrandGlyph name={affiliation.name} dark={dark} />
-        <span className="text-xs font-extrabold tracking-tight truncate">
-          {affiliation.name}
-        </span>
+      <div className="flex items-center min-w-0 overflow-hidden">
+        <OriginalBrandLogo name={affiliation.name} dark={dark} size="xs" />
       </div>
       <span
-        className={`text-[10px] sm:text-[11px] font-bold whitespace-nowrap shrink-0 ${
+        className={`text-xs font-extrabold whitespace-nowrap shrink-0 ${
           dark
             ? isCollege && highlightCollege
-              ? 'text-[#C8FF2E]'
+              ? 'text-[#FBBF24]'
               : 'text-slate-300'
             : isCollege && highlightCollege
-              ? 'text-[#0057FF]'
-              : 'text-[#525666]'
+              ? 'text-[#1D4ED8]'
+              : 'text-[#373C4B]'
         }`}
       >
         {affiliation.relationship}
